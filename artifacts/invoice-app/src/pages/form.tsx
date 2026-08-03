@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FileText, ArrowRight, Save, Building2 } from "lucide-react";
+import { Plus, Trash2, FileText, ArrowRight, Save, Building2, Upload, X, ImageIcon } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function FormPage() {
@@ -33,7 +33,19 @@ export default function FormPage() {
     defaultValues: invoice,
   });
 
-  const { control, handleSubmit, setValue, register } = form;
+  const { control, handleSubmit, setValue, register, watch } = form;
+  const companyLogo = watch("companyLogo");
+  const logoInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setValue("companyLogo", ev.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
   const { fields, append, remove } = useFieldArray({
     control,
     name: "items",
@@ -103,6 +115,53 @@ export default function FormPage() {
               <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Company Identity</h3>
               <Form {...form}>
                 <div className="space-y-4">
+                  {/* Logo Upload */}
+                  <div>
+                    <p className="text-sm font-medium mb-2 text-foreground">Company Logo</p>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleLogoUpload}
+                    />
+                    {companyLogo ? (
+                      <div className="relative group rounded-lg border border-border overflow-hidden bg-white">
+                        <img
+                          src={companyLogo}
+                          alt="Company logo"
+                          className="w-full h-24 object-contain p-2"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => logoInputRef.current?.click()}
+                            className="text-white bg-white/20 hover:bg-white/30 rounded px-2 py-1 text-xs font-medium flex items-center gap-1"
+                          >
+                            <Upload className="w-3 h-3" /> Change
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setValue("companyLogo", undefined)}
+                            className="text-white bg-red-500/70 hover:bg-red-500/90 rounded px-2 py-1 text-xs font-medium flex items-center gap-1"
+                          >
+                            <X className="w-3 h-3" /> Remove
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => logoInputRef.current?.click()}
+                        className="w-full h-24 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-primary"
+                      >
+                        <ImageIcon className="w-7 h-7 opacity-50" />
+                        <span className="text-xs font-medium">Upload Logo</span>
+                        <span className="text-[10px] opacity-60">PNG, JPG, SVG</span>
+                      </button>
+                    )}
+                  </div>
+
                   <FormField control={control} name="companyNameEn" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Company Name (EN)</FormLabel>

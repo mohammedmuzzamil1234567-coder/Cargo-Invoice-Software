@@ -26,6 +26,7 @@ export const addressDetailsSchema = z.object({
 export type AddressDetails = z.infer<typeof addressDetailsSchema>;
 
 export const invoiceSchema = z.object({
+  companyLogo: z.string().optional(),
   companyNameEn: z.string(),
   companyNameAr: z.string(),
   companyAddressEn: z.string(),
@@ -53,6 +54,7 @@ export type Invoice = z.infer<typeof invoiceSchema>;
 
 // Default initial state
 export const defaultInvoice: Invoice = {
+  companyLogo: undefined,
   companyNameEn: "Qafila Al Qaswa Logistics Company",
   companyNameAr: "شركة قافلة القصواء للخدمات اللوجستية",
   companyAddressEn: "7829 King Abdulaziz Rd, Al Murabba, Riyadh 12613, KSA",

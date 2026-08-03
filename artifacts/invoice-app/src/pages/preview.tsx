@@ -52,14 +52,24 @@ export default function PreviewPage() {
 
             {/* Center: Logo & Title */}
             <div className="w-1/3 flex flex-col items-center justify-center relative -top-2">
-              <div className="w-20 h-20 mb-3 text-black">
-                {/* Stylized Q / Hexagon Logistics Logo */}
-                <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M50 5L90 28V72L50 95L10 72V28L50 5Z" stroke="currentColor" strokeWidth="4" />
-                  <path d="M50 25C36.1929 25 25 36.1929 25 50C25 63.8071 36.1929 75 50 75C63.8071 75 75 63.8071 75 50C75 36.1929 63.8071 25 50 25Z" stroke="currentColor" strokeWidth="4" />
-                  <path d="M68 68L85 85" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
-                  <circle cx="50" cy="50" r="10" fill="currentColor" />
-                </svg>
+              <div className="mb-3 flex items-center justify-center">
+                {invoice.companyLogo ? (
+                  <img
+                    src={invoice.companyLogo}
+                    alt="Company logo"
+                    className="max-h-20 max-w-[120px] object-contain"
+                  />
+                ) : (
+                  <div className="w-20 h-20 text-black">
+                    {/* Stylized Q / Hexagon Logistics Logo (fallback) */}
+                    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M50 5L90 28V72L50 95L10 72V28L50 5Z" stroke="currentColor" strokeWidth="4" />
+                      <path d="M50 25C36.1929 25 25 36.1929 25 50C25 63.8071 36.1929 75 50 75C63.8071 75 75 63.8071 75 50C75 36.1929 63.8071 25 50 25Z" stroke="currentColor" strokeWidth="4" />
+                      <path d="M68 68L85 85" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
+                      <circle cx="50" cy="50" r="10" fill="currentColor" />
+                    </svg>
+                  </div>
+                )}
               </div>
               <div className="text-center">
                 <h2 className="text-2xl font-black tracking-widest text-black">INVOICE</h2>
