@@ -15,9 +15,12 @@ export type ShipmentItem = z.infer<typeof shipmentItemSchema>;
 
 export const addressDetailsSchema = z.object({
   name: z.string().min(1, "Name is required"),
+  companyName: z.string().optional(),
   address: z.string().min(1, "Address is required"),
   contactNumber: z.string().min(1, "Contact is required"),
   country: z.string().min(1, "Country is required"),
+  isVatRegistered: z.boolean().default(false),
+  vatNumber: z.string().optional(),
 });
 
 export type AddressDetails = z.infer<typeof addressDetailsSchema>;
@@ -65,15 +68,21 @@ export const defaultInvoice: Invoice = {
   
   sender: {
     name: "",
+    companyName: "",
     address: "",
     contactNumber: "",
     country: "Saudi Arabia",
+    isVatRegistered: false,
+    vatNumber: "",
   },
   receiver: {
     name: "",
+    companyName: "",
     address: "",
     contactNumber: "",
     country: "Saudi Arabia",
+    isVatRegistered: false,
+    vatNumber: "",
   },
   
   items: [

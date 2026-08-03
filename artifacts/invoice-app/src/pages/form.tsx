@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FileText, ArrowRight, Save } from "lucide-react";
+import { Plus, Trash2, FileText, ArrowRight, Save, Building2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function FormPage() {
@@ -41,6 +41,8 @@ export default function FormPage() {
 
   const items = useWatch({ control, name: "items" }) || [];
   const isVatRegistered = useWatch({ control, name: "isVatRegistered" });
+  const senderVatRegistered = useWatch({ control, name: "sender.isVatRegistered" });
+  const receiverVatRegistered = useWatch({ control, name: "receiver.isVatRegistered" });
 
   // Auto-calculate totals
   useEffect(() => {
@@ -260,8 +262,15 @@ export default function FormPage() {
                 <CardContent className="p-6 space-y-4">
                   <FormField control={control} name="sender.name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name / Company</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
+                      <FormLabel>Full Name</FormLabel>
+                      <FormControl><Input {...field} placeholder="Contact person name" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={control} name="sender.companyName" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /> Company Name</FormLabel>
+                      <FormControl><Input {...field} placeholder="Company or organization name" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -288,6 +297,29 @@ export default function FormPage() {
                       <FormMessage />
                     </FormItem>
                   )} />
+                  {/* Sender VAT */}
+                  <div className="pt-2 border-t border-border/60 space-y-3">
+                    <FormField control={control} name="sender.isVatRegistered" render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-md border px-4 py-2.5 bg-muted/30">
+                        <div>
+                          <FormLabel className="text-sm font-medium cursor-pointer">Sender VAT Registered</FormLabel>
+                          <p className="text-xs text-muted-foreground font-arabic" dir="rtl">مسجل ضريبة قيمة مضافة</p>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )} />
+                    {senderVatRegistered && (
+                      <FormField control={control} name="sender.vatNumber" render={({ field }) => (
+                        <FormItem className="animate-in fade-in slide-in-from-top-1">
+                          <FormLabel>Sender VAT Number</FormLabel>
+                          <FormControl><Input {...field} placeholder="e.g. 300123456700003" className="font-mono" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
@@ -302,8 +334,15 @@ export default function FormPage() {
                 <CardContent className="p-6 space-y-4">
                   <FormField control={control} name="receiver.name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name / Company</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
+                      <FormLabel>Full Name</FormLabel>
+                      <FormControl><Input {...field} placeholder="Contact person name" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={control} name="receiver.companyName" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /> Company Name</FormLabel>
+                      <FormControl><Input {...field} placeholder="Company or organization name" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -330,6 +369,29 @@ export default function FormPage() {
                       <FormMessage />
                     </FormItem>
                   )} />
+                  {/* Receiver VAT */}
+                  <div className="pt-2 border-t border-border/60 space-y-3">
+                    <FormField control={control} name="receiver.isVatRegistered" render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-md border px-4 py-2.5 bg-muted/30">
+                        <div>
+                          <FormLabel className="text-sm font-medium cursor-pointer">Receiver VAT Registered</FormLabel>
+                          <p className="text-xs text-muted-foreground font-arabic" dir="rtl">مسجل ضريبة قيمة مضافة</p>
+                        </div>
+                        <FormControl>
+                          <Switch checked={field.value} onCheckedChange={field.onChange} />
+                        </FormControl>
+                      </FormItem>
+                    )} />
+                    {receiverVatRegistered && (
+                      <FormField control={control} name="receiver.vatNumber" render={({ field }) => (
+                        <FormItem className="animate-in fade-in slide-in-from-top-1">
+                          <FormLabel>Receiver VAT Number</FormLabel>
+                          <FormControl><Input {...field} placeholder="e.g. 300123456700003" className="font-mono" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>

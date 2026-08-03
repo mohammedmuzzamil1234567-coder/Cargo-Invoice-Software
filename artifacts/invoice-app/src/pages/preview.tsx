@@ -111,12 +111,26 @@ export default function PreviewPage() {
                 <h3 className="font-bold text-xs font-arabic text-neutral-700" dir="rtl">بيانات المرسل</h3>
               </div>
               <div className="p-3 text-sm space-y-1.5">
-                <p className="font-bold text-neutral-900">{invoice.sender.name || "-"}</p>
-                <p className="text-neutral-600 whitespace-pre-wrap">{invoice.sender.address || "-"}</p>
-                <div className="pt-2 mt-2 border-t border-neutral-100 flex justify-between">
-                  <p><span className="text-neutral-500 text-xs">Tel:</span> <span className="font-mono">{invoice.sender.contactNumber || "-"}</span></p>
-                  <p className="text-neutral-500">{invoice.sender.country}</p>
+                {invoice.sender.companyName && (
+                  <p className="font-bold text-neutral-900 text-[12px]">{invoice.sender.companyName}</p>
+                )}
+                <p className={invoice.sender.companyName ? "text-neutral-700 text-[11px]" : "font-bold text-neutral-900"}>
+                  {invoice.sender.name || "-"}
+                </p>
+                <p className="text-neutral-600 whitespace-pre-wrap text-[11px]">{invoice.sender.address || "-"}</p>
+                <div className="pt-2 mt-2 border-t border-neutral-100 flex justify-between flex-wrap gap-1">
+                  <p><span className="text-neutral-500 text-xs">Tel:</span> <span className="font-mono text-[11px]">{invoice.sender.contactNumber || "-"}</span></p>
+                  <p className="text-neutral-500 text-[11px]">{invoice.sender.country}</p>
                 </div>
+                {invoice.sender.isVatRegistered && invoice.sender.vatNumber && (
+                  <div className="pt-1.5 mt-0.5 border-t border-neutral-100">
+                    <p className="text-[10px] flex items-center gap-1">
+                      <span className="text-neutral-500 font-semibold uppercase tracking-wide">VAT No:</span>
+                      <span className="font-mono font-bold text-neutral-800">{invoice.sender.vatNumber}</span>
+                      <span className="font-arabic text-neutral-400 text-[9px]" dir="rtl">الرقم الضريبي</span>
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -126,12 +140,26 @@ export default function PreviewPage() {
                 <h3 className="font-bold text-xs font-arabic text-neutral-700" dir="rtl">بيانات المستلم</h3>
               </div>
               <div className="p-3 text-sm space-y-1.5">
-                <p className="font-bold text-neutral-900">{invoice.receiver.name || "-"}</p>
-                <p className="text-neutral-600 whitespace-pre-wrap">{invoice.receiver.address || "-"}</p>
-                <div className="pt-2 mt-2 border-t border-neutral-100 flex justify-between">
-                  <p><span className="text-neutral-500 text-xs">Tel:</span> <span className="font-mono">{invoice.receiver.contactNumber || "-"}</span></p>
-                  <p className="text-neutral-500">{invoice.receiver.country}</p>
+                {invoice.receiver.companyName && (
+                  <p className="font-bold text-neutral-900 text-[12px]">{invoice.receiver.companyName}</p>
+                )}
+                <p className={invoice.receiver.companyName ? "text-neutral-700 text-[11px]" : "font-bold text-neutral-900"}>
+                  {invoice.receiver.name || "-"}
+                </p>
+                <p className="text-neutral-600 whitespace-pre-wrap text-[11px]">{invoice.receiver.address || "-"}</p>
+                <div className="pt-2 mt-2 border-t border-neutral-100 flex justify-between flex-wrap gap-1">
+                  <p><span className="text-neutral-500 text-xs">Tel:</span> <span className="font-mono text-[11px]">{invoice.receiver.contactNumber || "-"}</span></p>
+                  <p className="text-neutral-500 text-[11px]">{invoice.receiver.country}</p>
                 </div>
+                {invoice.receiver.isVatRegistered && invoice.receiver.vatNumber && (
+                  <div className="pt-1.5 mt-0.5 border-t border-neutral-100">
+                    <p className="text-[10px] flex items-center gap-1">
+                      <span className="text-neutral-500 font-semibold uppercase tracking-wide">VAT No:</span>
+                      <span className="font-mono font-bold text-neutral-800">{invoice.receiver.vatNumber}</span>
+                      <span className="font-arabic text-neutral-400 text-[9px]" dir="rtl">الرقم الضريبي</span>
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
