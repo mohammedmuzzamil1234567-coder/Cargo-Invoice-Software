@@ -44,51 +44,32 @@ export default function FormPage() {
   const senderVatRegistered = useWatch({ control, name: "sender.isVatRegistered" });
   const receiverVatRegistered = useWatch({ control, name: "receiver.isVatRegistered" });
 
-  // Auto-calculate totals
+  // Auto-calculate totals — update only computed fields to avoid interrupting user input
   useEffect(() => {
     let subtotal = 0;
     let totalVat = 0;
 
-    const updatedItems = items.map((item) => {
-      const taxable = (item.qty || 0) * (item.unitPrice || 0);
+    items.forEach((item, i) => {
+      const qty = parseFloat(String(item.qty)) || 0;
+      const price = parseFloat(String(item.unitPrice)) || 0;
+      const taxable = qty * price;
       const vat = isVatRegistered ? taxable * 0.15 : 0;
       const total = taxable + vat;
 
       subtotal += taxable;
       totalVat += vat;
 
-      return {
-        ...item,
-        taxableAmount: taxable,
-        vatAmount: vat,
-        lineTotal: total,
-      };
+      // Only write computed fields — never touch qty or unitPrice
+      if (item.taxableAmount !== taxable) setValue(`items.${i}.taxableAmount`, taxable);
+      if (item.vatAmount !== vat) setValue(`items.${i}.vatAmount`, vat);
+      if (item.lineTotal !== total) setValue(`items.${i}.lineTotal`, total);
     });
 
-    // Check if we actually need to update to prevent infinite loops
-    let needsUpdate = false;
-    for (let i = 0; i < updatedItems.length; i++) {
-      if (
-        updatedItems[i].taxableAmount !== items[i]?.taxableAmount ||
-        updatedItems[i].vatAmount !== items[i]?.vatAmount ||
-        updatedItems[i].lineTotal !== items[i]?.lineTotal
-      ) {
-        needsUpdate = true;
-        break;
-      }
-    }
-
-    if (needsUpdate) {
-      setValue("items", updatedItems, { shouldValidate: true });
-    }
-
     const grandTotal = subtotal + totalVat;
-    
-    // Always update these if changed
     if (form.getValues("subtotal") !== subtotal) setValue("subtotal", subtotal);
     if (form.getValues("totalVat") !== totalVat) setValue("totalVat", totalVat);
     if (form.getValues("grandTotal") !== grandTotal) setValue("grandTotal", grandTotal);
-    
+
   }, [items, isVatRegistered, setValue, form]);
 
   const onSubmit = (data: Invoice) => {
@@ -446,19 +427,28 @@ export default function FormPage() {
                           </td>
                           <td className="p-3 align-top">
                             <Input 
-                              type="number" 
-                              {...register(`items.${index}.qty`, { valueAsNumber: true })} 
-                              min="1" 
-                              className="border-transparent group-hover:border-input focus:border-ring bg-transparent" 
+                              type="text"
+                              inputMode="numeric"
+                              {...register(`items.${index}.qty`, {
+                                setValueAs: (v) => { const n = parseInt(String(v), 10); return isNaN(n) ? 0 : n; }
+                              })} 
+                              className="border-transparent group-hover:border-input focus:border-ring bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" 
                             />
                           </td>
                           <td className="p-3 align-top">
                             <Input 
-                              type="number" 
-                              step="0.01"
-                              {...register(`items.${index}.unitPrice`, { valueAsNumber: true })} 
-                              min="0" 
-                              className="border-transparent group-hover:border-input focus:border-ring bg-transparent" 
+                              type="text"
+                              inputMode="decimal"
+                              {...register(`items.${index}.unitPrice`, {
+                                setValueAs: (v) => {
+                                  const s = String(v).trim();
+                                  // Allow partial decimals like "1." or "1.0" during typing
+                                  if (s === '' || s === '.' ) return 0;
+                                  const n = parseFloat(s);
+                                  return isNaN(n) ? 0 : n;
+                                }
+                              })} 
+                              className="border-transparent group-hover:border-input focus:border-ring bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" 
                             />
                           </td>
                           <td className="p-3 align-top pt-5 font-mono text-right pr-6">
