@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Qafila Al Qaswa Invoice"
+description = "A professional bilingual (English + Arabic) cargo transportation invoice generator for Qafila Al Qaswa Logistics Company. Features an elegant editable form, A4-ready print layout, auto-calculated VAT totals, sender/receiver details, shipment item tables, QR code, and bilingual Terms & Conditions — designed for Saudi Arabian cargo and logistics company use."
+version = "1.0.0"
+id = "artifacts/invoice-app"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25804
+
+[services.development]
+run = "pnpm --filter @workspace/invoice-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/invoice-app", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/invoice-app/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25804"
+BASE_PATH = "/"
