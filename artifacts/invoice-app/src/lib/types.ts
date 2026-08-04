@@ -63,7 +63,7 @@ export const defaultInvoice: Invoice = {
   companyNameAr: "شركة قافلة القصواء للنقليات",
   companyAddressEn: "4807 Al Tarif, Al Aziziyah District\nRiyadh 14514, Saudi Arabia",
   companyAddressAr: "٤٨٠٧ التعريف، حي العزيزية\nالرياض ١٤٥١٤، المملكة العربية السعودية",
-  companyPhone: "+966 50 123 4567",
+  companyPhone: "+966 54 886 1370",
   companyEmail: "info@qafilalogistics.com",
   companyWebsite: "www.qafilalogistics.com",
   crNumber: "7004012592",
