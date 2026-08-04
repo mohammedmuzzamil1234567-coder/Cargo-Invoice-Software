@@ -40,8 +40,9 @@ export const invoiceSchema = z.object({
 
   invoiceNumber: z.string().min(1, "Invoice number is required"),
   invoiceDate: z.date(),
-  paymentMethod: z.enum(["Cash", "Bank Transfer", "Credit"]),
+  paymentMethod: z.enum(["COD", "Bank Transfer", "Credit", "Cash"]),
   specialDelivery: z.string(),
+  notes: z.string().optional(),
 
   sender: addressDetailsSchema,
   receiver: addressDetailsSchema,
@@ -73,6 +74,7 @@ export const defaultInvoice: Invoice = {
   invoiceDate: new Date(),
   paymentMethod: "Bank Transfer",
   specialDelivery: "Standard Cargo",
+  notes: "Thank you for your business!\nشكراً لتعاملكم معنا!",
 
   sender: {
     name: "",

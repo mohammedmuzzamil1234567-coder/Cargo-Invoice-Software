@@ -271,9 +271,10 @@ export default function FormPage() {
                         <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="Cash">Cash</SelectItem>
+                        <SelectItem value="COD">COD (Cash on Delivery)</SelectItem>
                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                         <SelectItem value="Credit">Credit</SelectItem>
+                        <SelectItem value="Cash">Cash</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -553,6 +554,30 @@ export default function FormPage() {
               </CardContent>
             </Card>
             
+            {/* Notes Card */}
+            <Card className="border-border shadow-sm">
+              <CardHeader className="bg-muted/30 pb-4">
+                <CardTitle className="text-lg flex items-center justify-between">
+                  <span>Notes</span>
+                  <span className="font-arabic text-sm font-normal text-muted-foreground" dir="rtl">ملاحظات</span>
+                </CardTitle>
+                <CardDescription>Appears on the printed invoice (e.g. thank you message, payment instructions).</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <FormField control={control} name="notes" render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        className="resize-none h-20 font-arabic"
+                        placeholder={"Thank you for your business!\nشكراً لتعاملكم معنا!"}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )} />
+              </CardContent>
+            </Card>
+
             {/* Mobile Actions */}
             <div className="md:hidden pb-12 pt-4 flex gap-4">
               <Button type="submit" className="w-full bg-primary" size="lg">Preview Invoice</Button>
