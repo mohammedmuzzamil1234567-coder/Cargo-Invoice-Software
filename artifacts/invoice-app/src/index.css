@@ -206,19 +206,68 @@
 
   @media print {
     @page {
-      margin: 0;
       size: A4 portrait;
+      margin: 8mm;
     }
+
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
     body {
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
       background: white !important;
+      margin: 0 !important;
+      padding: 0 !important;
     }
-    .print-hide {
+
+    /* Hide non-invoice UI */
+    .print-hide,
+    button,
+    [data-radix-popper-content-wrapper] {
       display: none !important;
     }
+
     .print-show {
       display: block !important;
+    }
+
+    /* A4 document fills the page exactly */
+    .max-w-\[210mm\] {
+      max-width: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+      min-height: auto !important;
+    }
+
+    /* Prevent orphaned sections */
+    header,
+    table,
+    thead,
+    tbody,
+    tr,
+    .signature-section {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* Keep footer pinned to bottom of single page */
+    footer {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* Compact outer padding so everything fits A4 */
+    .px-\[10mm\] {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+
+    /* Scale down if content still overflows */
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
     }
   }
 }

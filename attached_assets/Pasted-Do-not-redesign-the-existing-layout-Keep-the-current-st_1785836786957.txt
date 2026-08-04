@@ -1,0 +1,60 @@
+Do not redesign the existing layout. Keep the current structure but make the following improvements:
+
+Company Information
+Set the default company name (English) to:
+QAFILA AL QASWA TRANSPORTATION CO
+Set the default company name (Arabic) to:
+شركة قافلة القصواء للنقليات
+Set the default CR Number to:
+7004012592
+Add a Phone Number field directly below the CR Number.
+Set the default phone number to:
++966 50 123 4567
+
+Set the default company address to:
+
+4807 Al Tarif
+Al Aziziyah District
+Riyadh 14514
+Saudi Arabia
+Auto-fill these values every time a new invoice is created.
+Print & A4 Layout
+The printed invoice must always fit on a single A4 page.
+The sender and receiver signature boxes must never move to a second page.
+Automatically reduce spacing, margins, and row heights if necessary to keep everything on one page.
+Prevent page breaks inside tables or between sections.
+Ensure the PDF and print preview match exactly.
+Professional Appearance
+Use a premium green and white corporate theme.
+Add subtle gradients to section headers.
+Use modern icons for Invoice, Company, Sender, Receiver, Shipment, QR Code, Totals, and Signature.
+Improve typography using professional fonts.
+Increase white space for readability while still fitting on one A4 page.
+Add smooth hover effects to buttons.
+Use consistent border radius (10–12px) and soft shadows.
+Invoice Footer
+
+Automatically display:
+
+Company Name
+CR Number
+Phone Number
+Company Address
+Email
+Website
+"Thank you for choosing QAFILA AL QASWA TRANSPORTATION CO."
+Arabic equivalent below it.
+Print CSS
+
+Implement professional print styling:
+
+@page { size: A4 portrait; margin: 8mm; }
+Prevent page breaks inside tables and signature sections.
+Keep footer fixed at the bottom.
+Scale content automatically if it exceeds one page.
+Ensure no content is clipped when exported to PDF.
+General
+Keep the existing invoice design and functionality.
+Only enhance it to look like a premium logistics invoicing system similar to NT Express, Aramex, SMSA, or DHL.
+Do not remove any current fields or features.
+Maintain full bilingual (English/Arabic) support and RTL formatting for Arabic text.

@@ -31,20 +31,23 @@ export const invoiceSchema = z.object({
   companyNameAr: z.string(),
   companyAddressEn: z.string(),
   companyAddressAr: z.string(),
+  companyPhone: z.string().optional(),
+  companyEmail: z.string().optional(),
+  companyWebsite: z.string().optional(),
   crNumber: z.string(),
   isVatRegistered: z.boolean(),
   vatNumber: z.string(),
-  
+
   invoiceNumber: z.string().min(1, "Invoice number is required"),
   invoiceDate: z.date(),
   paymentMethod: z.enum(["Cash", "Bank Transfer", "Credit"]),
   specialDelivery: z.string(),
-  
+
   sender: addressDetailsSchema,
   receiver: addressDetailsSchema,
-  
+
   items: z.array(shipmentItemSchema),
-  
+
   subtotal: z.number(),
   totalVat: z.number(),
   grandTotal: z.number(),
@@ -55,19 +58,22 @@ export type Invoice = z.infer<typeof invoiceSchema>;
 // Default initial state
 export const defaultInvoice: Invoice = {
   companyLogo: undefined,
-  companyNameEn: "Qafila Al Qaswa Logistics Company",
-  companyNameAr: "شركة قافلة القصواء للخدمات اللوجستية",
-  companyAddressEn: "7829 King Abdulaziz Rd, Al Murabba, Riyadh 12613, KSA",
-  companyAddressAr: "٧٨٢٩ طريق الملك عبدالعزيز، المربع، الرياض ١٢٦١٣، المملكة العربية السعودية",
-  crNumber: "1010123456",
+  companyNameEn: "QAFILA AL QASWA TRANSPORTATION CO",
+  companyNameAr: "شركة قافلة القصواء للنقليات",
+  companyAddressEn: "4807 Al Tarif, Al Aziziyah District\nRiyadh 14514, Saudi Arabia",
+  companyAddressAr: "٤٨٠٧ التعريف، حي العزيزية\nالرياض ١٤٥١٤، المملكة العربية السعودية",
+  companyPhone: "+966 50 123 4567",
+  companyEmail: "info@qafilalogistics.com",
+  companyWebsite: "www.qafilalogistics.com",
+  crNumber: "7004012592",
   isVatRegistered: true,
   vatNumber: "300123456700003",
-  
+
   invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
   invoiceDate: new Date(),
   paymentMethod: "Bank Transfer",
   specialDelivery: "Standard Cargo",
-  
+
   sender: {
     name: "",
     companyName: "",
@@ -86,7 +92,7 @@ export const defaultInvoice: Invoice = {
     isVatRegistered: false,
     vatNumber: "",
   },
-  
+
   items: [
     {
       id: "1",
@@ -99,7 +105,7 @@ export const defaultInvoice: Invoice = {
       lineTotal: 1725,
     }
   ],
-  
+
   subtotal: 1500,
   totalVat: 225,
   grandTotal: 1725,
