@@ -271,10 +271,8 @@ export default function FormPage() {
                         <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="COD">COD (Cash on Delivery)</SelectItem>
                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                        <SelectItem value="Credit">Credit</SelectItem>
-                        <SelectItem value="Cash">Cash</SelectItem>
+                        <SelectItem value="COD">COD (Cash on Delivery)</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
