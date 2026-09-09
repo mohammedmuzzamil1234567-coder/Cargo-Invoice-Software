@@ -40,7 +40,7 @@ export const invoiceSchema = z.object({
 
   invoiceNumber: z.string().min(1, "Invoice number is required"),
   invoiceDate: z.date(),
-  paymentMethod: z.enum(["Bank Transfer", "COD"]),
+  paymentMethod: z.enum(["Bank Transfer", "COD", "CASH"]),
   specialDelivery: z.string(),
   notes: z.string().optional(),
 
@@ -68,7 +68,7 @@ export const defaultInvoice: Invoice = {
   companyWebsite: "www.qafilalogistics.com",
   crNumber: "7004012592",
   isVatRegistered: true,
-  vatNumber: "300123456700003",
+  vatNumber: "314976987800003",
 
   invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
   invoiceDate: new Date(),

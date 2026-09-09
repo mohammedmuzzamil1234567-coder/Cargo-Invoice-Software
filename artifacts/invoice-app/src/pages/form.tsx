@@ -273,6 +273,7 @@ export default function FormPage() {
                       <SelectContent>
                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                         <SelectItem value="COD">COD (Cash on Delivery)</SelectItem>
+                        <SelectItem value="CASH">CASH</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

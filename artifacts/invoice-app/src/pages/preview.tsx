@@ -2,7 +2,7 @@ import React from "react";
 import { useInvoice } from "@/lib/invoice-context";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, Building2, MapPin, CreditCard, ClipboardList, Phone, Mail, Globe, AlertCircle } from "lucide-react";
+import { ArrowLeft, Printer, Building2, MapPin, CreditCard, ClipboardList, Phone, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { QRCodeSVG } from "qrcode.react";
 import { encodeZatcaQR, validateZatcaData } from "@/lib/zatca";
@@ -357,31 +357,47 @@ export default function PreviewPage() {
             </div>
           </div>
 
+          {/* ── SIGNATURES ──────────────────────────────────────────────── */}
+          <div
+            className="grid grid-cols-2 gap-3 mb-3"
+            style={{ pageBreakInside: "avoid", breakInside: "avoid" }}
+          >
+            {[
+              { en: "Sender Signature", ar: "توقيع المرسل" },
+              { en: "Receiver Signature", ar: "توقيع المستلم" },
+            ].map(({ en, ar }) => (
+              <div key={en} className="border border-gray-300 rounded-md overflow-hidden">
+                <div
+                  className="flex justify-between px-3 py-1.5 text-white font-bold"
+                  style={{ backgroundColor: G700, fontSize: "9px" }}
+                >
+                  <span>{en}</span>
+                  <span className="font-arabic" dir="rtl">{ar}</span>
+                </div>
+                <div className="h-[52px] px-3 pb-2 flex items-end gap-4">
+                  <div className="flex-1 border-b border-gray-400 pb-0.5 text-[7px] text-gray-400">
+                    Signature / التوقيع
+                  </div>
+                  <div className="w-[32%] border-b border-gray-400 pb-0.5 text-[7px] text-gray-400">
+                    Date / التاريخ
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {/* ── FOOTER ─────────────────────────────────────────────────── */}
           <footer className="mt-auto" style={{ pageBreakInside: "avoid" }}>
-            <div className="flex justify-between items-center px-4 py-2.5 text-white" style={{ backgroundColor: G800, fontSize: "9.5px" }}>
+            <div className="flex justify-center items-center px-4 py-2.5 text-white" style={{ backgroundColor: G800, fontSize: "10px" }}>
               {invoice.companyPhone && (
                 <span className="flex items-center gap-1.5">
                   <Phone className="w-3 h-3" /> {invoice.companyPhone}
                 </span>
               )}
-              {invoice.companyEmail && (
-                <span className="flex items-center gap-1.5">
-                  <Mail className="w-3 h-3" /> {invoice.companyEmail}
-                </span>
-              )}
-              {invoice.companyWebsite && (
-                <span className="flex items-center gap-1.5">
-                  <Globe className="w-3 h-3" /> {invoice.companyWebsite}
-                </span>
-              )}
-              <span className="flex items-center gap-1.5">
-                <MapPin className="w-3 h-3" /> Riyadh, Saudi Arabia
-              </span>
             </div>
             <div className="text-center text-white py-1.5 px-4" style={{ backgroundColor: G900, fontSize: "8px" }}>
-              <p>This is a computer generated invoice and does not require a signature.</p>
-              <p className="font-arabic mt-0.5" dir="rtl">هذه فاتورة صادرة من النظام الألي ولا تحتاج إلى توقيع</p>
+              <p>Thank you for choosing Qafila Al Qaswa Transportation Co.</p>
+              <p className="font-arabic mt-0.5" dir="rtl">شكراً لاختياركم شركة قافلة القصواء للنقليات</p>
             </div>
           </footer>
 
