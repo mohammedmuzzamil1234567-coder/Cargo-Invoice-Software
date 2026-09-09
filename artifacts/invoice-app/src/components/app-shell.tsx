@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
+import { UserButton } from "@clerk/react";
 import type { ReactNode } from "react";
 import { BarChart3, Building2, ChevronRight, FilePlus2, FileText, LayoutDashboard, Menu, Package, Receipt, Settings2, ShieldCheck, Users, X, Landmark } from "lucide-react";
 
@@ -42,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="lg:pl-[272px]">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border/70 bg-background/90 px-4 backdrop-blur-md lg:px-8">
         <div className="flex items-center gap-3"><button aria-label="Open navigation" data-testid="button-open-navigation" className="rounded-md p-2 hover:bg-muted lg:hidden" onClick={() => setOpen(true)}><Menu size={20} /></button><div className="hidden text-sm text-muted-foreground sm:block">Qafilat Al-Qaswa / <span className="text-foreground">{nav.concat(admin).find(x => x.href === location)?.label || "Workspace"}</span></div></div>
-        <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-xs font-semibold">Finance workspace</p><p className="text-[11px] text-muted-foreground">Saudi Arabia · SAR</p></div><div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">QA</div></div>
+         <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-xs font-semibold">Finance workspace</p><p className="text-[11px] text-muted-foreground">Saudi Arabia · SAR</p></div><UserButton appearance={{ elements: { userButtonAvatarBox: "h-9 w-9" } }} /></div>
       </header>
       <main className="workspace-grid min-h-[calc(100dvh-4rem)]"><div className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">{children}</div></main>
     </div>

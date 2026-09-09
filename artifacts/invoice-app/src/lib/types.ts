@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const shipmentItemSchema = z.object({
   id: z.string(),
+  productId: z.number().nullable().default(null),
   descriptionEn: z.string().min(1, "Description is required"),
   descriptionAr: z.string().min(1, "Arabic description is required"),
   qty: z.number().min(1, "Quantity must be at least 1"),
@@ -26,6 +27,10 @@ export const addressDetailsSchema = z.object({
 export type AddressDetails = z.infer<typeof addressDetailsSchema>;
 
 export const invoiceSchema = z.object({
+  serverInvoiceId: z.number().nullable().default(null),
+  status: z.enum(["draft", "calculated", "finalized"]).default("draft"),
+  issueDate: z.string().nullable().default(null),
+  customerId: z.number().nullable().default(null),
   companyLogo: z.string().optional(),
   companyNameEn: z.string(),
   companyNameAr: z.string(),
@@ -40,7 +45,11 @@ export const invoiceSchema = z.object({
 
   invoiceNumber: z.string().min(1, "Invoice number is required"),
   invoiceDate: z.date(),
-  paymentMethod: z.enum(["Bank Transfer", "COD", "CASH"]),
+  paymentMethod: z.string().min(1),
+  currency: z.string().default("SAR"),
+  vatRate: z.number().min(0).max(100).default(15),
+  paymentTerms: z.string().default("Due on receipt"),
+  invoiceLanguage: z.string().default("bilingual"),
   specialDelivery: z.string(),
   notes: z.string().optional(),
   whatsappMessage: z.string().max(1024).optional(),
@@ -59,6 +68,10 @@ export type Invoice = z.infer<typeof invoiceSchema>;
 
 // Default initial state
 export const defaultInvoice: Invoice = {
+  serverInvoiceId: null,
+  status: "draft",
+  issueDate: null,
+  customerId: null,
   companyLogo: undefined,
   companyNameEn: "QAFILAT AL-QASWA COMPANY",
   companyNameAr: "شركة قافلة القصواء",
@@ -71,9 +84,13 @@ export const defaultInvoice: Invoice = {
   isVatRegistered: true,
   vatNumber: "314976987800003",
 
-  invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+  invoiceNumber: "",
   invoiceDate: new Date(),
   paymentMethod: "Bank Transfer",
+  currency: "SAR",
+  vatRate: 15,
+  paymentTerms: "Due on receipt",
+  invoiceLanguage: "bilingual",
   specialDelivery: "Standard Cargo",
   notes: "Thank you for your business!\nشكراً لتعاملكم معنا!",
   whatsappMessage: "Dear Customer, please find your invoice attached. Thank you.",
@@ -100,17 +117,18 @@ export const defaultInvoice: Invoice = {
   items: [
     {
       id: "1",
-      descriptionEn: "Cargo Transport - Pallets",
-      descriptionAr: "نقل بضائع - منصات",
+      productId: null,
+      descriptionEn: "",
+      descriptionAr: "",
       qty: 1,
-      unitPrice: 1500,
-      taxableAmount: 1500,
-      vatAmount: 225,
-      lineTotal: 1725,
+      unitPrice: 0,
+      taxableAmount: 0,
+      vatAmount: 0,
+      lineTotal: 0,
     }
   ],
 
-  subtotal: 1500,
-  totalVat: 225,
-  grandTotal: 1725,
+  subtotal: 0,
+  totalVat: 0,
+  grandTotal: 0,
 };
