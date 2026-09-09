@@ -241,6 +241,27 @@
       min-height: auto !important;
     }
 
+    /*
+     * The printable area is 281mm high after the 8mm top/bottom page margins.
+     * Inline 297mm minimum heights otherwise force the footer onto page two.
+     */
+    .invoice-sheet,
+    .invoice-content {
+      box-sizing: border-box !important;
+      min-height: 0 !important;
+      height: 281mm !important;
+      max-height: 281mm !important;
+    }
+
+    .invoice-sheet {
+      overflow: hidden !important;
+    }
+
+    .invoice-content {
+      padding-top: 2mm !important;
+      padding-bottom: 1mm !important;
+    }
+
     /* Prevent orphaned sections */
     header,
     table,

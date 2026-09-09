@@ -81,10 +81,10 @@ export default function PreviewPage() {
 
       {/* A4 Sheet */}
       <div
-        className="max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:max-w-none print:w-full print:m-0 text-black"
+        className="invoice-sheet max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:max-w-none print:w-full print:m-0 text-black"
         style={{ minHeight: "297mm", fontFamily: "'Inter', sans-serif" }}
       >
-        <div className="px-[10mm] pt-[8mm] pb-[4mm] flex flex-col gap-0" style={{ minHeight: "297mm" }}>
+        <div className="invoice-content px-[10mm] pt-[8mm] pb-[4mm] flex flex-col gap-0" style={{ minHeight: "297mm" }}>
 
           {/* ── HEADER ─────────────────────────────────────────────────── */}
           <header className="flex items-start gap-3 mb-3">
@@ -127,7 +127,7 @@ export default function PreviewPage() {
                 <p className="font-black tracking-[0.12em]" style={{ fontSize: "20px" }}>INVOICE</p>
                 <p className="font-bold font-arabic" style={{ fontSize: "13px" }}>فاتورة</p>
               </div>
-              <table className="w-full" style={{ fontSize: "9.5px", borderCollapse: "collapse" }}>
+              <table className="w-full" style={{ fontSize: "10.5px", borderCollapse: "collapse" }}>
                 <tbody>
                   <tr className="border-b border-gray-200">
                     <td className="py-1 pr-2 text-gray-500 font-medium">Invoice No.</td>
@@ -159,9 +159,9 @@ export default function PreviewPage() {
             <div className="border border-gray-200 overflow-hidden" style={{ width: "58%", borderRadius: "6px" }}>
               <div className="flex items-center gap-2 px-3 py-1.5 text-white" style={{ backgroundColor: G700 }}>
                 <Building2 className="w-3.5 h-3.5" />
-                <span className="font-bold" style={{ fontSize: "10px" }}>Company Information</span>
+                <span className="font-bold" style={{ fontSize: "11px" }}>Company Information</span>
               </div>
-              <table className="w-full" style={{ fontSize: "9.5px" }}>
+              <table className="w-full" style={{ fontSize: "10.5px" }}>
                 <tbody>
                   <tr className="border-b border-gray-100">
                     <td className="px-3 py-2 text-gray-500 font-medium w-[35%]">
@@ -202,10 +202,10 @@ export default function PreviewPage() {
                         bgColor="#ffffff"
                       />
                     </div>
-                    <p className="text-center font-semibold mt-1.5" style={{ fontSize: "9px", color: G800 }}>
+                    <p className="text-center font-semibold mt-1.5" style={{ fontSize: "10px", color: G800 }}>
                       Scan for invoice details
                     </p>
-                    <p className="text-center font-arabic" style={{ fontSize: "9px", color: G700 }} dir="rtl">
+                    <p className="text-center font-arabic" style={{ fontSize: "10px", color: G700 }} dir="rtl">
                       امسح لعرض تفاصيل الفاتورة
                     </p>
                   </>
@@ -227,7 +227,7 @@ export default function PreviewPage() {
               { party: invoice.sender, labelEn: "Sender Details", labelAr: "بيانات المرسل", vatLabel: "Sender VAT Registered", vatAr: "مسجل ضريبة قيمة مضافة" },
               { party: invoice.receiver, labelEn: "Receiver Details", labelAr: "بيانات المستلم", vatLabel: "Receiver VAT Registered", vatAr: "مسجل ضريبة قيمة مضافة" },
             ].map(({ party, labelEn, labelAr, vatLabel, vatAr }) => (
-              <div key={labelEn} className="flex-1 border border-gray-200 overflow-hidden" style={{ borderRadius: "6px", fontSize: "9.5px" }}>
+              <div key={labelEn} className="flex-1 border border-gray-200 overflow-hidden" style={{ borderRadius: "6px", fontSize: "10.5px" }}>
                 <div className="flex justify-between items-center px-3 py-1.5 text-white font-bold" style={{ backgroundColor: G700 }}>
                   <span>{labelEn}</span>
                   <span className="font-arabic" dir="rtl">{labelAr}</span>
@@ -258,7 +258,7 @@ export default function PreviewPage() {
                   <div className="px-3 py-2 flex justify-between items-center">
                     <div>
                       <p className="font-bold text-gray-600">{vatLabel}</p>
-                      <p className="font-arabic text-gray-400 text-[8px]" dir="rtl">{vatAr}</p>
+                      <p className="font-arabic text-gray-400 text-[9px]" dir="rtl">{vatAr}</p>
                     </div>
                     <div className={`w-4 h-4 border-2 rounded-sm flex items-center justify-center flex-shrink-0 ${party.isVatRegistered ? "border-green-700 bg-green-700" : "border-gray-400"}`}>
                       {party.isVatRegistered && <span className="text-white text-[10px] font-bold">✓</span>}
@@ -276,14 +276,14 @@ export default function PreviewPage() {
           </div>
 
           {/* ── SHIPMENT ITEMS ─────────────────────────────────────────── */}
-          <div className="border border-gray-200 overflow-hidden mb-3" style={{ borderRadius: "6px", fontSize: "9.5px" }}>
+          <div className="border border-gray-200 overflow-hidden mb-3" style={{ borderRadius: "6px", fontSize: "10.5px" }}>
             <div className="flex justify-between items-center px-3 py-1.5 text-white font-bold" style={{ backgroundColor: G700 }}>
               <span>Shipment Items</span>
               <span className="font-arabic" dir="rtl">تفاصيل الشحنة</span>
             </div>
             <table className="w-full" style={{ borderCollapse: "collapse" }}>
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50 text-gray-500 uppercase" style={{ fontSize: "8px" }}>
+                <tr className="border-b border-gray-200 bg-gray-50 text-gray-500 uppercase" style={{ fontSize: "9px" }}>
                   <th className="px-2 py-2 text-center font-semibold w-[5%] border-r border-gray-200">#</th>
                   <th className="px-3 py-2 text-left font-semibold w-[30%] border-r border-gray-200">DESCRIPTION (EN)</th>
                   <th className="px-3 py-2 text-right font-semibold font-arabic w-[22%] border-r border-gray-200 normal-case" dir="rtl">الوصف (AR)</th>
@@ -322,7 +322,7 @@ export default function PreviewPage() {
           <div className="flex gap-3 mb-3 items-start">
 
             {/* Notes */}
-            <div className="border border-gray-200 overflow-hidden" style={{ width: "35%", borderRadius: "6px", fontSize: "9.5px" }}>
+            <div className="border border-gray-200 overflow-hidden" style={{ width: "35%", borderRadius: "6px", fontSize: "10.5px" }}>
               <div className="flex items-center gap-2 px-3 py-1.5 text-white" style={{ backgroundColor: G700 }}>
                 <ClipboardList className="w-3.5 h-3.5" />
                 <span className="font-bold">Notes / <span className="font-arabic">ملاحظات</span></span>
@@ -333,7 +333,7 @@ export default function PreviewPage() {
             </div>
 
             {/* Totals */}
-            <div className="flex-1 border border-gray-200 overflow-hidden" style={{ borderRadius: "6px", fontSize: "9.5px" }}>
+            <div className="flex-1 border border-gray-200 overflow-hidden" style={{ borderRadius: "6px", fontSize: "10.5px" }}>
               <div className="flex justify-between px-4 py-2 border-b border-gray-200">
                 <span className="text-gray-500 font-medium">Subtotal (Excl. VAT)</span>
                 <span className="font-mono font-bold">{invoice.subtotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
@@ -350,7 +350,7 @@ export default function PreviewPage() {
               </div>
               <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
                 <p className="font-bold text-gray-600 mb-1">Amount in Words (SAR)</p>
-                <p className="text-gray-500 italic" style={{ fontSize: "8.5px" }}>
+                <p className="text-gray-500 italic" style={{ fontSize: "9.5px" }}>
                   {amountInWords(invoice.grandTotal)}
                 </p>
               </div>
@@ -369,16 +369,16 @@ export default function PreviewPage() {
               <div key={en} className="border border-gray-300 rounded-md overflow-hidden">
                 <div
                   className="flex justify-between px-3 py-1.5 text-white font-bold"
-                  style={{ backgroundColor: G700, fontSize: "9px" }}
+                  style={{ backgroundColor: G700, fontSize: "10px" }}
                 >
                   <span>{en}</span>
                   <span className="font-arabic" dir="rtl">{ar}</span>
                 </div>
                 <div className="h-[52px] px-3 pb-2 flex items-end gap-4">
-                  <div className="flex-1 border-b border-gray-400 pb-0.5 text-[7px] text-gray-400">
+                  <div className="flex-1 border-b border-gray-400 pb-0.5 text-[8px] text-gray-400">
                     Signature / التوقيع
                   </div>
-                  <div className="w-[32%] border-b border-gray-400 pb-0.5 text-[7px] text-gray-400">
+                  <div className="w-[32%] border-b border-gray-400 pb-0.5 text-[8px] text-gray-400">
                     Date / التاريخ
                   </div>
                 </div>
@@ -388,14 +388,14 @@ export default function PreviewPage() {
 
           {/* ── FOOTER ─────────────────────────────────────────────────── */}
           <footer className="mt-auto" style={{ pageBreakInside: "avoid" }}>
-            <div className="flex justify-center items-center px-4 py-2.5 text-white" style={{ backgroundColor: G800, fontSize: "10px" }}>
+            <div className="flex justify-center items-center px-4 py-2.5 text-white" style={{ backgroundColor: G800, fontSize: "11px" }}>
               {invoice.companyPhone && (
                 <span className="flex items-center gap-1.5">
                   <Phone className="w-3 h-3" /> {invoice.companyPhone}
                 </span>
               )}
             </div>
-            <div className="text-center text-white py-1.5 px-4" style={{ backgroundColor: G900, fontSize: "8px" }}>
+            <div className="text-center text-white py-1.5 px-4" style={{ backgroundColor: G900, fontSize: "9px" }}>
               <p>Thank you for choosing Qafila Al Qaswa Transportation Co.</p>
               <p className="font-arabic mt-0.5" dir="rtl">شكراً لاختياركم شركة قافلة القصواء للنقليات</p>
             </div>
