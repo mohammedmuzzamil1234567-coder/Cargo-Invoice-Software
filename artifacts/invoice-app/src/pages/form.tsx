@@ -297,26 +297,10 @@ export default function FormPage() {
                   WhatsApp Invoice Delivery
                 </CardTitle>
                 <CardDescription>
-                  Used only for sending. This number and message will not appear on the invoice PDF.
+                  The receiver contact number is used when opening a specific WhatsApp chat. This message will not appear on the invoice PDF.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField control={control} name="whatsappRecipient" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>WhatsApp Number to Send Invoice</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="tel"
-                        inputMode="tel"
-                        placeholder="+9665XXXXXXXX or 05XXXXXXXX"
-                        autoComplete="tel"
-                      />
-                    </FormControl>
-                    <p className="text-xs text-muted-foreground">Saudi and international numbers are accepted.</p>
-                    <FormMessage />
-                  </FormItem>
-                )} />
+              <CardContent className="pt-6">
                 <FormField control={control} name="whatsappMessage" render={({ field }) => (
                   <FormItem>
                     <FormLabel>WhatsApp Message</FormLabel>

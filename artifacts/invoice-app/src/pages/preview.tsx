@@ -91,20 +91,20 @@ export default function PreviewPage() {
   };
 
   const handleWhatsApp = async () => {
-    const number = normalizeWhatsAppNumber(invoice.whatsappRecipient || "");
-    if (!number) {
-      setDeliveryStatus("Enter a valid WhatsApp number on the invoice form first.");
-      return;
-    }
-
     setIsWorking(true);
     try {
       const pdf = await buildAndDownloadPdf();
       const message =
         invoice.whatsappMessage?.trim() ||
         "Dear Customer, please find your invoice attached. Thank you.";
+      const number = normalizeWhatsAppNumber(invoice.receiver.contactNumber || "");
 
       if (whatsAppConfigured) {
+        if (!number) {
+          throw new Error(
+            "Enter a valid WhatsApp number in Receiver Contact Number.",
+          );
+        }
         setDeliveryStatus("Sending to WhatsApp...");
         await sendInvoiceOnWhatsApp({
           number,
@@ -121,9 +121,14 @@ export default function PreviewPage() {
           message,
         });
         setDeliveryStatus(
-          `PDF downloaded and shared. Choose WhatsApp and send it to ${number}.`,
+          "PDF downloaded and shared. Choose WhatsApp, select the contact, and send it.",
         );
       } else {
+        if (!number) {
+          throw new Error(
+            "PDF downloaded. Enter a valid Receiver Contact Number to open its WhatsApp chat.",
+          );
+        }
         openWhatsAppFallback(number, message);
         setDeliveryStatus(
           "PDF downloaded. Please attach the downloaded invoice in WhatsApp and send it.",
@@ -179,7 +184,7 @@ export default function PreviewPage() {
         </Button>
         <Button disabled={isWorking} onClick={handleWhatsApp} size="sm" className="rounded-xl bg-[#25D366] hover:bg-[#1faa52] text-white">
           <MessageCircle className="w-4 h-4 mr-2" />
-          {whatsAppConfigured ? "Send Invoice on WhatsApp" : "Share PDF / Open WhatsApp"}
+          {whatsAppConfigured ? "Generate PDF & Send to WhatsApp" : "Generate PDF & Share to WhatsApp"}
         </Button>
         {deliveryStatus && (
           <p className="w-full text-center text-xs font-medium text-gray-600" role="status">
