@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -122,9 +122,9 @@
   --chart-4: 190 60% 40%;
   --chart-5: 25 80% 50%;
 
-  --app-font-sans: 'Inter', 'Noto Sans Arabic', sans-serif;
+  --app-font-sans: 'DM Sans', 'Noto Sans Arabic', sans-serif;
   --app-font-serif: Georgia, serif;
-  --app-font-mono: Menlo, monospace;
+  --app-font-mono: 'Space Mono', monospace;
   --radius: 0.5rem; 
 
   --sidebar-primary-border: hsl(var(--sidebar-primary));
@@ -190,7 +190,14 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    background-image: linear-gradient(135deg, hsl(42 35% 97%), hsl(155 24% 97%));
   }
+}
+
+@layer utilities {
+  .workspace-grid { background-image: linear-gradient(hsl(155 20% 90% / .36) 1px, transparent 1px), linear-gradient(90deg, hsl(155 20% 90% / .36) 1px, transparent 1px); background-size: 24px 24px; }
+  .animate-rise { animation: rise .45s ease-out both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 }
 
 @layer utilities {

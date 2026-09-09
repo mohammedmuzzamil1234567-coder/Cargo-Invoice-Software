@@ -172,7 +172,7 @@ export default function PreviewPage() {
 
       {/* Action Bar */}
       <div className="fixed top-5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl border border-gray-200 flex flex-wrap gap-2 z-50 print:hidden items-center justify-center w-[94%] max-w-3xl">
-        <Button variant="ghost" size="sm" onClick={() => setLocation("/")} className="text-gray-600 hover:text-green-800 hover:bg-green-50 rounded-xl">
+        <Button variant="ghost" size="sm" onClick={() => setLocation("/invoices/new")} className="text-gray-600 hover:text-green-800 hover:bg-green-50 rounded-xl">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back
         </Button>
         <Button variant="outline" onClick={handlePrint} size="sm" className="rounded-xl">
