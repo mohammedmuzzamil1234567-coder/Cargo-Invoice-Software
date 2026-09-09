@@ -5,6 +5,15 @@ const INVOICE_DRAFT_KEY = "qafila-invoice-draft";
 
 function loadInvoiceDraft(): Invoice {
   try {
+    const navigationEntry = performance.getEntriesByType(
+      "navigation",
+    )[0] as PerformanceNavigationTiming | undefined;
+
+    if (navigationEntry?.type === "reload") {
+      window.localStorage.removeItem(INVOICE_DRAFT_KEY);
+      return defaultInvoice;
+    }
+
     const savedDraft = window.localStorage.getItem(INVOICE_DRAFT_KEY);
     if (!savedDraft) return defaultInvoice;
 
