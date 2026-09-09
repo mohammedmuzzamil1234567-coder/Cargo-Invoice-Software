@@ -1,6 +1,8 @@
 import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 
+const A4_WIDTH_PX = Math.round((210 / 25.4) * 96);
+
 export async function createInvoicePdf(
   element: HTMLElement,
   invoiceNumber: string,
@@ -12,8 +14,19 @@ export async function createInvoicePdf(
     useCORS: true,
     backgroundColor: "#ffffff",
     logging: false,
-    windowWidth: element.scrollWidth,
+    windowWidth: A4_WIDTH_PX,
     windowHeight: element.scrollHeight,
+    onclone: (clonedDocument) => {
+      const clonedInvoice = clonedDocument.querySelector<HTMLElement>(
+        '[data-pdf-invoice="true"]',
+      );
+      if (clonedInvoice) {
+        clonedInvoice.style.width = "210mm";
+        clonedInvoice.style.minWidth = "210mm";
+        clonedInvoice.style.maxWidth = "none";
+        clonedInvoice.style.margin = "0";
+      }
+    },
   });
 
   const pdf = new jsPDF({

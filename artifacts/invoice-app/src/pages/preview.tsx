@@ -191,6 +191,7 @@ export default function PreviewPage() {
       {/* A4 Sheet */}
       <div
         ref={invoiceSheetRef}
+        data-pdf-invoice="true"
         className="invoice-sheet max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:max-w-none print:w-full print:m-0 text-black"
         style={{ minHeight: "297mm", fontFamily: "'Inter', sans-serif" }}
       >
