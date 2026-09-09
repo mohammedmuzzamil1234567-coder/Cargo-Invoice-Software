@@ -60,8 +60,8 @@ export type Invoice = z.infer<typeof invoiceSchema>;
 // Default initial state
 export const defaultInvoice: Invoice = {
   companyLogo: undefined,
-  companyNameEn: "QAFILA AL QASWA TRANSPORTATION CO",
-  companyNameAr: "شركة قافلة القصواء للنقليات",
+  companyNameEn: "QAFILAT AL-QASWA COMPANY",
+  companyNameAr: "شركة قافلة القصواء",
   companyAddressEn: "Tabuk, Al-Manshiyah, Main Street, 47912",
   companyAddressAr: "تبوك، المنشية، الشارع العام، ٤٧٩١٢",
   companyPhone: "+966 54 886 1370",

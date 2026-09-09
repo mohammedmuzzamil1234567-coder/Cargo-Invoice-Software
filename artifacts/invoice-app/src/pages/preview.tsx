@@ -218,7 +218,7 @@ export default function PreviewPage() {
                     <path d="M60 58L72 70" stroke={G800} strokeWidth="6" strokeLinecap="round" />
                   </svg>
                   <p className="text-[6px] font-black text-center mt-1 leading-tight uppercase tracking-wider" style={{ color: G800 }}>
-                    QAFILA AL QASWA<br/>TRANSPORTATION CO.
+                    QAFILAT AL-QASWA<br/>COMPANY
                   </p>
                 </div>
               )}
@@ -227,13 +227,10 @@ export default function PreviewPage() {
             {/* Company Name Center */}
             <div className="flex flex-col items-center justify-center text-center pt-1" style={{ width: "45%" }}>
               <h1 className="font-black leading-tight uppercase" style={{ fontSize: "20px", color: G800 }}>
-                QAFILA AL QASWA
+                {invoice.companyNameEn}
               </h1>
-              <h2 className="font-bold uppercase tracking-widest" style={{ fontSize: "13px", color: G700 }}>
-                TRANSPORTATION CO
-              </h2>
               <h3 className="font-bold font-arabic mt-1" style={{ fontSize: "16px", color: G800 }} dir="rtl">
-                شركة قافلة القصواء للنقليات
+                {invoice.companyNameAr}
               </h3>
             </div>
 
@@ -512,8 +509,8 @@ export default function PreviewPage() {
               )}
             </div>
             <div className="text-center text-white py-1.5 px-4" style={{ backgroundColor: G900, fontSize: "9px" }}>
-              <p>Thank you for choosing Qafila Al Qaswa Transportation Co.</p>
-              <p className="font-arabic mt-0.5" dir="rtl">شكراً لاختياركم شركة قافلة القصواء للنقليات</p>
+              <p>Thank you for choosing Qafilat Al-Qaswa Company.</p>
+              <p className="font-arabic mt-0.5" dir="rtl">شكراً لاختياركم شركة قافلة القصواء</p>
             </div>
           </footer>
 

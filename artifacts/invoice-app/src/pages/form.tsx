@@ -103,8 +103,8 @@ export default function FormPage() {
               <FileText className="w-5 h-5 text-secondary" />
             </div>
             <div>
-              <h1 className="font-bold text-lg leading-tight">Qafila Al Qaswa</h1>
-              <p className="text-xs text-primary-foreground/70 font-arabic" dir="rtl">قافلة القصواء</p>
+              <h1 className="font-bold text-lg leading-tight">Qafilat Al-Qaswa Company</h1>
+              <p className="text-xs text-primary-foreground/70 font-arabic" dir="rtl">شركة قافلة القصواء</p>
             </div>
           </div>
         </div>

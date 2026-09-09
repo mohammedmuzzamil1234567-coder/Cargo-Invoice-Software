@@ -11,6 +11,15 @@ function loadInvoiceDraft(): Invoice {
     const parsed = JSON.parse(savedDraft) as Partial<Invoice> & {
       invoiceDate?: string | Date;
     };
+    if (
+      parsed.companyNameEn === "QAFILA AL QASWA TRANSPORTATION CO" ||
+      parsed.companyNameEn === "QAFILA AL QASWA"
+    ) {
+      parsed.companyNameEn = defaultInvoice.companyNameEn;
+    }
+    if (parsed.companyNameAr === "شركة قافلة القصواء للنقليات") {
+      parsed.companyNameAr = defaultInvoice.companyNameAr;
+    }
     const restored = invoiceSchema.safeParse({
       ...defaultInvoice,
       ...parsed,
