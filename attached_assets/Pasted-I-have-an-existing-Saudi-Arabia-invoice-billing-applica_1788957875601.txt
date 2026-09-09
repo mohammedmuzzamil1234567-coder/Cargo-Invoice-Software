@@ -1,0 +1,78 @@
+I have an existing Saudi Arabia invoice/billing application that I built in Replit.
+
+I want to transform this EXISTING application into a complete Saudi Arabian ZATCA Phase 2 e-invoicing system.
+
+CRITICAL RULES:
+
+1. DO NOT create a separate website or separate application.
+2. DO NOT replace my existing application.
+3. DO NOT redesign my existing invoice/billing screen.
+4. DO NOT remove my existing invoice functionality.
+5. Preserve my current invoice design, colors, logo, typography, Arabic/English layout, invoice table, calculations and overall visual identity unless a specific technical correction is required.
+6. My company legal name, CR number and company address must be saved as default company information. Once entered, they should automatically appear on every new invoice and should only change when an authorized administrator intentionally changes the company settings.
+7. The existing invoice should remain the main billing/invoice-generation interface.
+8. Add all new functionality as modules/pages/settings INSIDE the existing application.
+9. Reuse the existing authentication, database and backend architecture where technically appropriate.
+10. Before changing anything, inspect the entire existing codebase.
+
+I want the final application to have the workflow and professional structure of a modern ZATCA Phase 2 e-invoicing platform, including:
+
+- Company setup
+- VAT information
+- EGS/device setup
+- ZATCA onboarding
+- OTP onboarding where required
+- Compliance setup
+- Production setup
+- ZATCA integration status
+- Invoice management
+- Customer management
+- Product/service management
+- Invoice storage
+- XML generation
+- QR generation
+- ZATCA security features
+- FATOORA API integration
+- Clearance/reporting status
+- Credit notes
+- Debit notes
+- Invoice history
+- Audit trail
+- ZATCA errors/rejections
+- Reports
+- System settings
+
+The invoice creation and billing experience must remain based on my CURRENT invoice.
+
+FIRST TASK ONLY:
+
+Audit the existing codebase and produce a detailed implementation plan.
+
+Do NOT modify the application yet.
+
+Identify:
+
+- existing frontend
+- existing backend
+- existing database
+- existing invoice calculation engine
+- existing PDF generation
+- existing QR implementation
+- existing XML implementation
+- existing authentication
+- existing storage
+- existing API architecture
+- existing security
+- existing ZATCA functionality
+
+For every ZATCA-related feature, classify it as:
+
+IMPLEMENTED
+PARTIALLY IMPLEMENTED
+MISSING
+INCORRECT
+CANNOT VERIFY
+
+Do not claim ZATCA compliance without evidence from the code.
+
+Use CURRENT official ZATCA documentation as the source of truth.
