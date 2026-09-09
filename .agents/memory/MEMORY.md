@@ -1,0 +1,1 @@
+- [Mobile PDF delivery](mobile-pdf-delivery.md) — use native file sharing on phones; only the Business API can attach and send PDFs fully automatically.

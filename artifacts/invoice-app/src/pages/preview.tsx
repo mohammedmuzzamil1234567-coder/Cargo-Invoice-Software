@@ -8,10 +8,12 @@ import { QRCodeSVG } from "qrcode.react";
 import { encodeZatcaQR, validateZatcaData } from "@/lib/zatca";
 import { createInvoicePdf, downloadInvoicePdf } from "@/lib/invoice-pdf";
 import {
+  canShareInvoicePdf,
   getWhatsAppStatus,
   normalizeWhatsAppNumber,
   openWhatsAppFallback,
   sendInvoiceOnWhatsApp,
+  shareInvoicePdf,
 } from "@/lib/whatsapp";
 
 // ── Amount in Words ──────────────────────────────────────────────────────────
@@ -111,6 +113,16 @@ export default function PreviewPage() {
           filename: pdf.filename,
         });
         setDeliveryStatus("Invoice sent successfully.");
+      } else if (canShareInvoicePdf(pdf.blob, pdf.filename)) {
+        setDeliveryStatus("Opening your phone's share menu with the PDF attached...");
+        await shareInvoicePdf({
+          blob: pdf.blob,
+          filename: pdf.filename,
+          message,
+        });
+        setDeliveryStatus(
+          `PDF downloaded and shared. Choose WhatsApp and send it to ${number}.`,
+        );
       } else {
         openWhatsAppFallback(number, message);
         setDeliveryStatus(
@@ -118,6 +130,12 @@ export default function PreviewPage() {
         );
       }
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setDeliveryStatus(
+          "Sharing was cancelled. The invoice PDF was still downloaded.",
+        );
+        return;
+      }
       setDeliveryStatus(
         error instanceof Error
           ? error.message
@@ -161,7 +179,7 @@ export default function PreviewPage() {
         </Button>
         <Button disabled={isWorking} onClick={handleWhatsApp} size="sm" className="rounded-xl bg-[#25D366] hover:bg-[#1faa52] text-white">
           <MessageCircle className="w-4 h-4 mr-2" />
-          {whatsAppConfigured ? "Send Invoice on WhatsApp" : "Open WhatsApp & Send"}
+          {whatsAppConfigured ? "Send Invoice on WhatsApp" : "Share PDF / Open WhatsApp"}
         </Button>
         {deliveryStatus && (
           <p className="w-full text-center text-xs font-medium text-gray-600" role="status">
