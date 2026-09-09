@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useInvoice } from "@/lib/invoice-context";
-import { useFinalizeInvoice, type FinalizedInvoiceDetail } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Printer, Building2, MapPin, CreditCard, ClipboardList, Phone, AlertCircle, Download, MessageCircle, Loader2 } from "lucide-react";
@@ -54,16 +53,7 @@ const G700 = "#15803d"; // green-700
 const G900 = "#14532d"; // green-900
 
 export default function PreviewPage() {
-  const { settingsLoading, settingsError, settingsReady } = useInvoice();
-  if (settingsLoading) return <div className="min-h-[100dvh] bg-gray-100 p-8"><div className="mx-auto max-w-3xl animate-pulse space-y-4"><div className="h-10 rounded bg-gray-200"/><div className="h-[700px] rounded bg-gray-200"/></div></div>;
-  if (settingsError || !settingsReady) return <div className="p-8 text-center text-sm text-red-700">Authoritative company settings are unavailable. The invoice cannot be rendered.</div>;
-  return <PreviewPageContent />;
-}
-
-function PreviewPageContent() {
-  const { invoice, setInvoice } = useInvoice();
-  const finalize = useFinalizeInvoice();
-  const [finalizedId, setFinalizedId] = useState<number | null>(null);
+  const { invoice } = useInvoice();
   const [, setLocation] = useLocation();
   const invoiceSheetRef = useRef<HTMLDivElement>(null);
   const [whatsAppConfigured, setWhatsAppConfigured] = useState(false);
@@ -71,19 +61,6 @@ function PreviewPageContent() {
   const [deliveryStatus, setDeliveryStatus] = useState("");
 
   const handlePrint = () => window.print();
-  const handleFinalize = () => {
-    if (!invoice.customerId || !invoice.invoiceNumber || invoice.items.some(item => !item.productId)) return;
-    finalize.mutate({data: {invoiceNumber: invoice.invoiceNumber, customerId: invoice.customerId, notes: invoice.notes, lines: invoice.items.map(item => ({productId: item.productId!, quantity: item.qty}))}}, {
-      onSuccess: (result: FinalizedInvoiceDetail) => {
-        const seller=result.sellerSnapshot, customer=result.customerSnapshot;
-        result.invoiceLanguage = result.invoiceLanguage as "en" | "ar" | "bilingual";
-        setInvoice(current => ({ ...current, issueDate: result.issueDate }));
-        setInvoice(current => ({...current, serverInvoiceId: result.id, status: "finalized", invoiceNumber: result.invoiceNumber, customerId: result.customerId, companyNameEn: seller.legalName, companyNameAr: seller.legalNameAr, crNumber: seller.crNumber, vatNumber: seller.vatNumber, isVatRegistered: seller.vatRegistered, companyAddressEn: [seller.buildingNumber,seller.street,seller.district,seller.city,seller.postalCode,seller.country].join(", "), companyAddressAr: [seller.buildingNumber,seller.street,seller.district,seller.city,seller.postalCode,seller.country].join(", "), currency: result.currency, paymentMethod: result.paymentMethod, paymentTerms: result.paymentTerms, invoiceLanguage: result.invoiceLanguage, receiver: {name:customer.contactName||customer.legalName, companyName:customer.legalName, address:[customer.buildingNumber,customer.street,customer.district,customer.city,customer.postalCode,customer.country].join(", "), contactNumber:customer.contactPhone||"", country:customer.country, isVatRegistered:Boolean(customer.vatNumber), vatNumber:customer.vatNumber||""}, items: result.lines.map(line=>({id:String(line.productId),productId:line.productId,descriptionEn:line.productSnapshot.englishDescription,descriptionAr:line.productSnapshot.arabicDescription,qty:line.quantity,unitPrice:line.unitPriceMinor/100,taxableAmount:line.netMinor/100,vatAmount:line.taxMinor/100,lineTotal:line.totalMinor/100})), subtotal:result.subtotalMinor/100,totalVat:result.taxMinor/100,grandTotal:result.totalMinor/100}));
-        setFinalizedId(result.id); setDeliveryStatus(`Finalized invoice ${result.invoiceNumber}.`);
-      },
-      onError: (error: any) => setDeliveryStatus(error?.message || "Finalization failed. The invoice was not finalized."),
-    });
-  };
 
   useEffect(() => {
     getWhatsAppStatus()
@@ -175,12 +152,11 @@ function PreviewPageContent() {
   };
 
   // ZATCA QR
-  if (invoice.status !== "calculated" && invoice.status !== "finalized") return <div className="min-h-[100dvh] bg-gray-100 p-8 text-center"><div className="mx-auto max-w-lg rounded-2xl border bg-white p-8"><h1 className="text-xl font-semibold text-primary">Calculate this invoice first</h1><p className="mt-2 text-sm text-muted-foreground">The preview, PDF and WhatsApp actions are available only after an authoritative backend calculation.</p><Button className="mt-5" onClick={()=>setLocation("/invoices/new")}>Back to invoice</Button></div></div>;
   const zatcaData = {
     sellerName: invoice.companyNameEn,
     vatNumber: invoice.vatNumber,
-    invoiceDateTime: (invoice.issueDate ? new Date(invoice.issueDate) : invoice.invoiceDate)
-      ? `${format(invoice.issueDate ? new Date(invoice.issueDate) : invoice.invoiceDate, "yyyy-MM-dd")}T00:00:00Z`
+    invoiceDateTime: invoice.invoiceDate
+      ? `${format(invoice.invoiceDate, "yyyy-MM-dd")}T00:00:00Z`
       : "",
     totalAmount: invoice.grandTotal.toFixed(2),
     vatAmount: invoice.totalVat.toFixed(2),
@@ -196,7 +172,7 @@ function PreviewPageContent() {
 
       {/* Action Bar */}
       <div className="fixed top-5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl border border-gray-200 flex flex-wrap gap-2 z-50 print:hidden items-center justify-center w-[94%] max-w-3xl">
-        <Button disabled={invoice.status==="finalized"} variant="ghost" size="sm" onClick={() => setLocation("/invoices/new")} className="text-gray-600 hover:text-green-800 hover:bg-green-50 rounded-xl">
+        <Button variant="ghost" size="sm" onClick={() => setLocation("/")} className="text-gray-600 hover:text-green-800 hover:bg-green-50 rounded-xl">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back
         </Button>
         <Button variant="outline" onClick={handlePrint} size="sm" className="rounded-xl">
@@ -210,8 +186,6 @@ function PreviewPageContent() {
           <MessageCircle className="w-4 h-4 mr-2" />
           {whatsAppConfigured ? "Generate PDF & Send to WhatsApp" : "Generate PDF & Share to WhatsApp"}
         </Button>
-        {invoice.status !== "finalized" && <Button disabled={finalize.isPending || !invoice.customerId || invoice.items.some(item => !item.productId)} onClick={handleFinalize} size="sm" className="rounded-xl border border-green-800 bg-white text-green-900 hover:bg-green-50">{finalize.isPending ? "Finalizing…" : "Finalize invoice"}</Button>}
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${finalizedId ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{finalizedId ? `Finalized · #${finalizedId}` : "Calculated draft"}</span>
         {deliveryStatus && (
           <p className="w-full text-center text-xs font-medium text-gray-600" role="status">
             {deliveryStatus}
@@ -274,7 +248,7 @@ function PreviewPageContent() {
                   </tr>
                   <tr className="border-b border-gray-200">
                     <td className="py-1 pr-2 text-gray-500 font-medium">Invoice Date</td>
-                    <td className="py-1 text-right font-bold font-mono">{format(invoice.issueDate ? new Date(invoice.issueDate) : invoice.invoiceDate, "dd/MM/yyyy")}</td>
+                    <td className="py-1 text-right font-bold font-mono">{format(invoice.invoiceDate, "dd/MM/yyyy")}</td>
                   </tr>
                   <tr className="border-b border-gray-200">
                     <td className="py-1 pr-2 text-gray-500 font-medium">Payment Method</td>
@@ -427,8 +401,8 @@ function PreviewPageContent() {
                   <th className="px-3 py-2 text-left font-semibold w-[30%] border-r border-gray-200">DESCRIPTION (EN)</th>
                   <th className="px-3 py-2 text-right font-semibold font-arabic w-[22%] border-r border-gray-200 normal-case" dir="rtl">الوصف (AR)</th>
                   <th className="px-2 py-2 text-center font-semibold w-[8%] border-r border-gray-200">QTY</th>
-                  <th className="px-2 py-2 text-right font-semibold w-[16%] border-r border-gray-200">UNIT PRICE ({invoice.currency})</th>
-                  <th className="px-2 py-2 text-right font-semibold w-[16%]">LINE TOTAL ({invoice.currency})</th>
+                  <th className="px-2 py-2 text-right font-semibold w-[16%] border-r border-gray-200">UNIT PRICE (SAR)</th>
+                  <th className="px-2 py-2 text-right font-semibold w-[16%]">LINE TOTAL (SAR)</th>
                 </tr>
               </thead>
               <tbody>
@@ -479,16 +453,16 @@ function PreviewPageContent() {
               </div>
               {invoice.isVatRegistered && (
                 <div className="flex justify-between px-4 py-2 border-b border-gray-200">
-                  <span className="text-gray-500 font-medium">VAT ({invoice.vatRate}%)</span>
+                  <span className="text-gray-500 font-medium">VAT (15%)</span>
                   <span className="font-mono font-bold">{invoice.totalVat.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
                 </div>
               )}
               <div className="flex justify-between px-4 py-2.5 text-white font-bold" style={{ backgroundColor: G700 }}>
                 <span>Total (Incl. VAT)</span>
-                <span className="font-mono text-[13px]">{invoice.grandTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })} {invoice.currency}</span>
+                <span className="font-mono text-[13px]">{invoice.grandTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })} SAR</span>
               </div>
               <div className="px-4 py-2 bg-gray-50 border-t border-gray-100">
-                <p className="font-bold text-gray-600 mb-1">Amount in Words ({invoice.currency})</p>
+                <p className="font-bold text-gray-600 mb-1">Amount in Words (SAR)</p>
                 <p className="text-gray-500 italic" style={{ fontSize: "9.5px" }}>
                   {amountInWords(invoice.grandTotal)}
                 </p>

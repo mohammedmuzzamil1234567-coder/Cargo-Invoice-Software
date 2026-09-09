@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useInvoice } from "@/lib/invoice-context";
 import { invoiceSchema, Invoice } from "@/lib/types";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { format } from "date-fns";
 
 import {
@@ -23,23 +23,10 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, FileText, Building2, Upload, X, ImageIcon, MessageCircle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useCalculateInvoice, useListCustomers, useListProductsServices, type CalculationResult } from "@workspace/api-client-react";
 
 export default function FormPage() {
-  const { settingsLoading, settingsError, settingsReady, reserveError, retryReservation } = useInvoice();
-  const [, setLocation] = useLocation();
-  if (settingsLoading) return <div className="min-h-[100dvh] bg-background p-8"><div className="mx-auto max-w-3xl animate-pulse space-y-4"><div className="h-10 w-56 rounded bg-muted"/><div className="h-96 rounded-2xl bg-muted"/></div></div>;
-  if (settingsError || !settingsReady) return <div className="p-8 text-center text-sm text-red-700">{reserveError || "Authoritative company settings are unavailable. Return to the dashboard and try again."}{reserveError && <button onClick={retryReservation} className="ml-3 rounded bg-primary px-3 py-1 text-white">Retry</button>}</div>;
-  return <FormPageContent />;
-}
-
-function FormPageContent() {
   const { invoice, setInvoice } = useInvoice();
   const [, setLocation] = useLocation();
-  const customers = useListCustomers();
-  const products = useListProductsServices();
-  const calculate = useCalculateInvoice();
-  const [calculationError, setCalculationError] = React.useState("");
 
   const form = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
@@ -47,6 +34,18 @@ function FormPageContent() {
   });
 
   const { control, handleSubmit, setValue, register, watch } = form;
+  const companyLogo = watch("companyLogo");
+  const logoInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setValue("companyLogo", ev.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
   const { fields, append, remove } = useFieldArray({
     control,
     name: "items",
@@ -57,25 +56,42 @@ function FormPageContent() {
   const senderVatRegistered = useWatch({ control, name: "sender.isVatRegistered" });
   const receiverVatRegistered = useWatch({ control, name: "receiver.isVatRegistered" });
 
-  const onSubmit = (data: Invoice) => {
-    setCalculationError("");
-    if (!data.customerId || data.items.some(item => !item.productId || item.qty <= 0)) {
-      setCalculationError("Select a billing customer and an active product for every line.");
-      return;
-    }
-    calculate.mutate({data: { customerId: data.customerId, notes: data.notes, lines: data.items.map(item => ({productId: item.productId!, quantity: item.qty}))}}, {
-      onSuccess: (result: CalculationResult) => {
-        const seller = result.sellerSnapshot;
-        result.invoiceLanguage = result.invoiceLanguage as Invoice["invoiceLanguage"];
-        const customer = result.customerSnapshot;
-        const address = [customer.buildingNumber, customer.street, customer.district, customer.city, customer.postalCode, customer.country].join(", ");
-        setInvoice({...data, status: "calculated", customerId: customer.id || data.customerId, companyNameEn: seller.legalName, companyNameAr: seller.legalNameAr, crNumber: seller.crNumber, vatNumber: seller.vatNumber, isVatRegistered: seller.vatRegistered, companyAddressEn: [seller.buildingNumber,seller.street,seller.district,seller.city,seller.postalCode,seller.country].join(", "), companyAddressAr: [seller.buildingNumber,seller.street,seller.district,seller.city,seller.postalCode,seller.country].join(", "), companyLogo: seller.logoObjectPath ? `/api/storage/objects/${seller.logoObjectPath.replace(/^\/objects\//, "")}` : undefined, currency: result.currency, paymentMethod: result.paymentMethod, paymentTerms: result.paymentTerms, invoiceLanguage: result.invoiceLanguage, receiver: {name: customer.contactName || customer.legalName, companyName: customer.legalName, address, contactNumber: customer.contactPhone || "", country: customer.country, isVatRegistered: Boolean(customer.vatNumber), vatNumber: customer.vatNumber || ""}, items: result.lines.map(line => ({id: String(line.productId), productId: line.productId, descriptionEn: line.productSnapshot.englishDescription, descriptionAr: line.productSnapshot.arabicDescription, qty: line.quantity, unitPrice: line.unitPriceMinor / 100, taxableAmount: line.netMinor / 100, vatAmount: line.taxMinor / 100, lineTotal: line.totalMinor / 100})), subtotal: result.subtotalMinor / 100, totalVat: result.taxMinor / 100, grandTotal: result.totalMinor / 100});
-        setLocation("/invoices/preview");
-      },
-      onError: (error: any) => setCalculationError(error?.message || "Backend calculation failed."),
+  // Auto-calculate totals — update only computed fields to avoid interrupting user input
+  useEffect(() => {
+    let subtotal = 0;
+    let totalVat = 0;
+
+    items.forEach((item, i) => {
+      const qty = parseFloat(String(item.qty)) || 0;
+      const price = parseFloat(String(item.unitPrice)) || 0;
+      const taxable = qty * price;
+      const vat = isVatRegistered ? taxable * 0.15 : 0;
+      const total = taxable + vat;
+
+      subtotal += taxable;
+      totalVat += vat;
+
+      // Only write computed fields — never touch qty or unitPrice
+      if (item.taxableAmount !== taxable) setValue(`items.${i}.taxableAmount`, taxable);
+      if (item.vatAmount !== vat) setValue(`items.${i}.vatAmount`, vat);
+      if (item.lineTotal !== total) setValue(`items.${i}.lineTotal`, total);
     });
+
+    const grandTotal = subtotal + totalVat;
+    if (form.getValues("subtotal") !== subtotal) setValue("subtotal", subtotal);
+    if (form.getValues("totalVat") !== totalVat) setValue("totalVat", totalVat);
+    if (form.getValues("grandTotal") !== grandTotal) setValue("grandTotal", grandTotal);
+
+  }, [items, isVatRegistered, setValue, form]);
+
+  const onSubmit = (data: Invoice) => {
+    setInvoice(data);
+    setLocation("/preview");
   };
 
+  const formSubtotal = useWatch({ control, name: "subtotal" }) || 0;
+  const formTotalVat = useWatch({ control, name: "totalVat" }) || 0;
+  const formGrandTotal = useWatch({ control, name: "grandTotal" }) || 0;
 
   return (
     <div className="flex flex-col md:flex-row h-screen bg-muted/30 overflow-hidden">
@@ -95,17 +111,107 @@ function FormPageContent() {
 
         <ScrollArea className="flex-1 p-6">
           <div className="space-y-6">
-            <div className="rounded-xl border border-secondary/30 bg-secondary/10 p-4">
-              <div className="flex items-start gap-3">
-                {invoice.companyLogo ? <img src={invoice.companyLogo} alt="Saved company logo" className="h-12 w-12 rounded-lg bg-white object-contain p-1" /> : <Building2 className="mt-1 text-primary" />}
-                <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Authoritative seller</p><p className="truncate font-semibold text-primary">{invoice.companyNameEn}</p><p dir="rtl" className="truncate font-arabic text-xs text-muted-foreground">{invoice.companyNameAr}</p><p className="mt-2 text-[11px] leading-4 text-muted-foreground">CR {invoice.crNumber} · VAT {invoice.vatNumber}</p><p className="text-[11px] text-muted-foreground">{invoice.companyAddressEn}</p><Link href="/company-settings" className="mt-3 inline-flex text-xs font-semibold text-primary hover:underline">Company Settings →</Link></div>
-              </div>
-            </div>
-            <Separator />
             <div>
-              <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Tax Defaults</h3>
-              <p className="text-xs leading-5 text-muted-foreground">VAT registration, rates, and seller tax identity are controlled by Company Settings and cannot be changed per invoice.</p>
-              <Form {...form}><div className="mt-3 rounded-lg border bg-muted/30 p-3 text-sm"><span className="font-medium">VAT rate</span><span className="float-right font-mono">{invoice.vatRate}%</span></div></Form>
+              <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Company Identity</h3>
+              <Form {...form}>
+                <div className="space-y-4">
+                  {/* Logo Upload */}
+                  <div>
+                    <p className="text-sm font-medium mb-2 text-foreground">Company Logo</p>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleLogoUpload}
+                    />
+                    {companyLogo ? (
+                      <div className="relative group rounded-lg border border-border overflow-hidden bg-white">
+                        <img
+                          src={companyLogo}
+                          alt="Company logo"
+                          className="w-full h-24 object-contain p-2"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => logoInputRef.current?.click()}
+                            className="text-white bg-white/20 hover:bg-white/30 rounded px-2 py-1 text-xs font-medium flex items-center gap-1"
+                          >
+                            <Upload className="w-3 h-3" /> Change
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setValue("companyLogo", undefined)}
+                            className="text-white bg-red-500/70 hover:bg-red-500/90 rounded px-2 py-1 text-xs font-medium flex items-center gap-1"
+                          >
+                            <X className="w-3 h-3" /> Remove
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => logoInputRef.current?.click()}
+                        className="w-full h-24 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 transition-all flex flex-col items-center justify-center gap-2 text-muted-foreground hover:text-primary"
+                      >
+                        <ImageIcon className="w-7 h-7 opacity-50" />
+                        <span className="text-xs font-medium">Upload Logo</span>
+                        <span className="text-[10px] opacity-60">PNG, JPG, SVG</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <FormField control={control} name="companyNameEn" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Name (EN)</FormLabel>
+                      <FormControl><Input {...field} /></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={control} name="companyNameAr" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Company Name (AR)</FormLabel>
+                      <FormControl><Input {...field} dir="rtl" className="font-arabic" /></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={control} name="crNumber" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>CR Number</FormLabel>
+                      <FormControl><Input {...field} /></FormControl>
+                    </FormItem>
+                  )} />
+                </div>
+              </Form>
+            </div>
+
+            <Separator />
+
+            <div>
+              <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Tax & VAT</h3>
+              <Form {...form}>
+                <div className="space-y-4">
+                  <FormField control={control} name="isVatRegistered" render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">VAT Registered</FormLabel>
+                        <p className="text-xs text-muted-foreground">Generates Zatca QR Code</p>
+                      </div>
+                      <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                    </FormItem>
+                  )} />
+
+                  {isVatRegistered && (
+                    <FormField control={control} name="vatNumber" render={({ field }) => (
+                      <FormItem className="animate-in fade-in slide-in-from-top-2">
+                        <FormLabel>VAT Number</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                      </FormItem>
+                    )} />
+                  )}
+                </div>
+              </Form>
             </div>
           </div>
         </ScrollArea>
@@ -122,13 +228,12 @@ function FormPageContent() {
                 <p className="text-muted-foreground">Fill in the shipment details to generate the invoice.</p>
               </div>
               <div className="flex gap-3">
-                <Button type="submit" disabled={calculate.isPending} size="lg" className="bg-primary hover:bg-primary/90 text-white shadow-md transition-all">
+                <Button type="submit" size="lg" className="bg-primary hover:bg-primary/90 text-white shadow-md transition-all">
                   <FileText className="mr-2 h-4 w-4" />
                   Preview & Print
                 </Button>
               </div>
             </div>
-            {calculationError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{calculationError}</p>}
 
             {/* General Settings Card */}
             <Card className="border-border shadow-sm border-t-4 border-t-primary">
@@ -138,12 +243,10 @@ function FormPageContent() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-4 gap-6">
-                <FormField control={control} name="customerId" render={({ field }) => (<FormItem><FormLabel>Billing customer</FormLabel><Select value={field.value ? String(field.value) : ""} onValueChange={value => { const customer = customers.data?.find(item => item.id === Number(value)); field.onChange(Number(value)); if (customer) setValue("receiver", {name: customer.contactName || customer.legalName, companyName: customer.legalName, address: [customer.buildingNumber, customer.street, customer.district, customer.city, customer.postalCode, customer.country].join(", "), contactNumber: customer.contactPhone || "", country: customer.country, isVatRegistered: Boolean(customer.vatNumber), vatNumber: customer.vatNumber || ""}); }}><FormControl><SelectTrigger><SelectValue placeholder={customers.isLoading ? "Loading customers…" : "Select customer"} /></SelectTrigger></FormControl><SelectContent>{(customers.data || []).filter(customer => customer.active).map(customer => <SelectItem key={customer.id} value={String(customer.id)}>{customer.legalName}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
                 <FormField control={control} name="invoiceNumber" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Invoice Number</FormLabel>
-                    <FormControl><Input {...field} readOnly disabled className="font-mono" /></FormControl>
-                    <p className="text-xs text-muted-foreground">Reserved by the backend; invoice numbering cannot be changed here.</p>
+                    <FormControl><Input {...field} className="font-mono" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -163,7 +266,7 @@ function FormPageContent() {
                 <FormField control={control} name="paymentMethod" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Payment Method</FormLabel>
-                    <Select disabled value={field.value}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
                       </FormControl>
@@ -171,7 +274,6 @@ function FormPageContent() {
                         <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                         <SelectItem value="COD">COD (Cash on Delivery)</SelectItem>
                         <SelectItem value="CASH">CASH</SelectItem>
-                        {!["Bank Transfer","COD","CASH"].includes(field.value) && <SelectItem value={field.value}>{field.value}</SelectItem>}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -367,7 +469,7 @@ function FormPageContent() {
               <CardHeader className="flex flex-row items-center justify-between bg-muted/30 pb-4">
                 <div>
                   <CardTitle className="text-lg">Shipment Items</CardTitle>
-                  <CardDescription>Add services or cargo items. Prices in {invoice.currency}.</CardDescription>
+                  <CardDescription>Add services or cargo items. Prices in SAR.</CardDescription>
                 </div>
                 <Button 
                   type="button" 
@@ -375,7 +477,6 @@ function FormPageContent() {
                   size="sm" 
                   onClick={() => append({
                     id: Math.random().toString(),
-                    productId: null,
                     descriptionEn: "",
                     descriptionAr: "",
                     qty: 1,
@@ -406,11 +507,10 @@ function FormPageContent() {
                       {fields.map((field, index) => (
                         <tr key={field.id} className="group hover:bg-muted/20 transition-colors">
                           <td className="p-3 align-top">
-                            <select aria-label="Select product or service" value={items[index]?.productId ? String(items[index].productId) : ""} onChange={e => { const product = products.data?.find(item => item.id === Number(e.target.value)); if (product) { setValue(`items.${index}.productId`, product.id!); setValue(`items.${index}.descriptionEn`, product.englishDescription || product.name); setValue(`items.${index}.descriptionAr`, product.arabicDescription); setValue(`items.${index}.unitPrice`, product.unitPriceMinor / 100); setValue("vatRate", product.vatRate); } }} className="mb-2 w-full rounded border p-2 text-xs"><option value="">Select active product</option>{(products.data || []).filter(product => product.active).map(product => <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>)}</select>
-                            <Input disabled {...register(`items.${index}.descriptionEn`)} placeholder="Selected product description" className="border-transparent bg-muted/30" />
+                            <Input {...register(`items.${index}.descriptionEn`)} placeholder="Item description..." className="border-transparent group-hover:border-input focus:border-ring bg-transparent" />
                           </td>
                           <td className="p-3 align-top">
-                            <Input disabled {...register(`items.${index}.descriptionAr`)} placeholder="وصف المنتج المحدد" dir="rtl" className="font-arabic border-transparent bg-muted/30 text-right" />
+                            <Input {...register(`items.${index}.descriptionAr`)} placeholder="وصف العنصر..." dir="rtl" className="font-arabic border-transparent group-hover:border-input focus:border-ring bg-transparent text-right" />
                           </td>
                           <td className="p-3 align-top">
                             <Input 
@@ -426,7 +526,6 @@ function FormPageContent() {
                             <Input 
                               type="text"
                               inputMode="decimal"
-                              disabled
                               {...register(`items.${index}.unitPrice`, {
                                 setValueAs: (v) => {
                                   const s = String(v).trim();
@@ -463,19 +562,19 @@ function FormPageContent() {
                 <div className="bg-muted/10 p-6 flex justify-end border-t">
                   <div className="w-full max-w-sm space-y-3">
                     <div className="flex justify-between text-muted-foreground">
-                      <span>Subtotal <small className="text-muted-foreground">(Calculated by server)</small></span>
-                      <span className="font-mono">—</span>
+                      <span>Subtotal</span>
+                      <span className="font-mono">{formSubtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</span>
                     </div>
                     {isVatRegistered && (
                       <div className="flex justify-between text-muted-foreground">
-                        <span>Total VAT ({invoice.vatRate}%)</span>
-                        <span className="font-mono">—</span>
+                        <span>Total VAT (15%)</span>
+                        <span className="font-mono">{formTotalVat.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</span>
                       </div>
                     )}
                     <Separator />
                     <div className="flex justify-between text-lg font-bold text-foreground">
-                      <span>Grand Total <small className="text-muted-foreground">(Calculated by server)</small></span>
-                      <span className="font-mono text-primary">—</span>
+                      <span>Grand Total</span>
+                      <span className="font-mono text-primary">{formGrandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} SAR</span>
                     </div>
                   </div>
                 </div>
