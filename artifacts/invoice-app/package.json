@@ -75,6 +75,8 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "html2canvas-pro": "^2.4.2",
+    "jspdf": "^4.2.1",
     "qrcode.react": "^4.2.0"
   }
 }

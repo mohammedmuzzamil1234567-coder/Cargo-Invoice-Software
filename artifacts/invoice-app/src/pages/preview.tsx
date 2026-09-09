@@ -1,11 +1,18 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useInvoice } from "@/lib/invoice-context";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, Building2, MapPin, CreditCard, ClipboardList, Phone, AlertCircle } from "lucide-react";
+import { ArrowLeft, Printer, Building2, MapPin, CreditCard, ClipboardList, Phone, AlertCircle, Download, MessageCircle, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { QRCodeSVG } from "qrcode.react";
 import { encodeZatcaQR, validateZatcaData } from "@/lib/zatca";
+import { createInvoicePdf, downloadInvoicePdf } from "@/lib/invoice-pdf";
+import {
+  getWhatsAppStatus,
+  normalizeWhatsAppNumber,
+  openWhatsAppFallback,
+  sendInvoiceOnWhatsApp,
+} from "@/lib/whatsapp";
 
 // ── Amount in Words ──────────────────────────────────────────────────────────
 const ONES = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine",
@@ -46,8 +53,80 @@ const G900 = "#14532d"; // green-900
 export default function PreviewPage() {
   const { invoice } = useInvoice();
   const [, setLocation] = useLocation();
+  const invoiceSheetRef = useRef<HTMLDivElement>(null);
+  const [whatsAppConfigured, setWhatsAppConfigured] = useState(false);
+  const [isWorking, setIsWorking] = useState(false);
+  const [deliveryStatus, setDeliveryStatus] = useState("");
 
   const handlePrint = () => window.print();
+
+  useEffect(() => {
+    getWhatsAppStatus()
+      .then(({ configured }) => setWhatsAppConfigured(configured))
+      .catch(() => setWhatsAppConfigured(false));
+  }, []);
+
+  const buildAndDownloadPdf = async () => {
+    if (!invoiceSheetRef.current) {
+      throw new Error("Invoice is not ready yet.");
+    }
+    setDeliveryStatus("Generating PDF...");
+    const pdf = await createInvoicePdf(invoiceSheetRef.current, invoice.invoiceNumber);
+    downloadInvoicePdf(pdf.blob, pdf.filename);
+    setDeliveryStatus("Invoice PDF downloaded successfully.");
+    return pdf;
+  };
+
+  const handleGeneratePdf = async () => {
+    setIsWorking(true);
+    try {
+      await buildAndDownloadPdf();
+    } catch (error) {
+      setDeliveryStatus(error instanceof Error ? error.message : "PDF generation failed.");
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const handleWhatsApp = async () => {
+    const number = normalizeWhatsAppNumber(invoice.whatsappRecipient || "");
+    if (!number) {
+      setDeliveryStatus("Enter a valid WhatsApp number on the invoice form first.");
+      return;
+    }
+
+    setIsWorking(true);
+    try {
+      const pdf = await buildAndDownloadPdf();
+      const message =
+        invoice.whatsappMessage?.trim() ||
+        "Dear Customer, please find your invoice attached. Thank you.";
+
+      if (whatsAppConfigured) {
+        setDeliveryStatus("Sending to WhatsApp...");
+        await sendInvoiceOnWhatsApp({
+          number,
+          message,
+          blob: pdf.blob,
+          filename: pdf.filename,
+        });
+        setDeliveryStatus("Invoice sent successfully.");
+      } else {
+        openWhatsAppFallback(number, message);
+        setDeliveryStatus(
+          "PDF downloaded. Please attach the downloaded invoice in WhatsApp and send it.",
+        );
+      }
+    } catch (error) {
+      setDeliveryStatus(
+        error instanceof Error
+          ? error.message
+          : "WhatsApp sending failed. The PDF download was not affected.",
+      );
+    } finally {
+      setIsWorking(false);
+    }
+  };
 
   // ZATCA QR
   const zatcaData = {
@@ -69,18 +148,31 @@ export default function PreviewPage() {
     <div className="min-h-screen bg-gray-100 py-8 print:bg-white print:py-0">
 
       {/* Action Bar */}
-      <div className="fixed top-5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md px-6 py-3 rounded-2xl shadow-xl border border-gray-200 flex gap-4 z-50 print:hidden items-center w-[90%] max-w-md">
+      <div className="fixed top-5 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md px-4 py-3 rounded-2xl shadow-xl border border-gray-200 flex flex-wrap gap-2 z-50 print:hidden items-center justify-center w-[94%] max-w-3xl">
         <Button variant="ghost" size="sm" onClick={() => setLocation("/")} className="text-gray-600 hover:text-green-800 hover:bg-green-50 rounded-xl">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back
         </Button>
-        <div className="w-px h-6 bg-gray-200" />
-        <Button onClick={handlePrint} size="sm" className="rounded-xl px-6 shadow-md text-white transition-all hover:scale-[1.02]" style={{ backgroundColor: G800 }}>
-          <Printer className="w-4 h-4 mr-2" /> Print / Save PDF
+        <Button variant="outline" onClick={handlePrint} size="sm" className="rounded-xl">
+          <Printer className="w-4 h-4 mr-2" /> Print
         </Button>
+        <Button disabled={isWorking} onClick={handleGeneratePdf} size="sm" className="rounded-xl shadow-md text-white" style={{ backgroundColor: G800 }}>
+          {isWorking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+          Generate & Download PDF
+        </Button>
+        <Button disabled={isWorking} onClick={handleWhatsApp} size="sm" className="rounded-xl bg-[#25D366] hover:bg-[#1faa52] text-white">
+          <MessageCircle className="w-4 h-4 mr-2" />
+          {whatsAppConfigured ? "Send Invoice on WhatsApp" : "Open WhatsApp & Send"}
+        </Button>
+        {deliveryStatus && (
+          <p className="w-full text-center text-xs font-medium text-gray-600" role="status">
+            {deliveryStatus}
+          </p>
+        )}
       </div>
 
       {/* A4 Sheet */}
       <div
+        ref={invoiceSheetRef}
         className="invoice-sheet max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:max-w-none print:w-full print:m-0 text-black"
         style={{ minHeight: "297mm", fontFamily: "'Inter', sans-serif" }}
       >

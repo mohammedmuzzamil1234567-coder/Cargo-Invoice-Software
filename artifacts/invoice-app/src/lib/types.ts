@@ -43,6 +43,11 @@ export const invoiceSchema = z.object({
   paymentMethod: z.enum(["Bank Transfer", "COD", "CASH"]),
   specialDelivery: z.string(),
   notes: z.string().optional(),
+  whatsappRecipient: z.string().optional().refine(
+    (value) => !value || /^(\+9665\d{8}|05\d{8}|\+\d{8,15})$/.test(value.replace(/[\s()-]/g, "")),
+    "Enter a valid Saudi or international WhatsApp number",
+  ),
+  whatsappMessage: z.string().max(1024).optional(),
 
   sender: addressDetailsSchema,
   receiver: addressDetailsSchema,
@@ -75,6 +80,8 @@ export const defaultInvoice: Invoice = {
   paymentMethod: "Bank Transfer",
   specialDelivery: "Standard Cargo",
   notes: "Thank you for your business!\nشكراً لتعاملكم معنا!",
+  whatsappRecipient: "",
+  whatsappMessage: "Dear Customer, please find your invoice attached. Thank you.",
 
   sender: {
     name: "",

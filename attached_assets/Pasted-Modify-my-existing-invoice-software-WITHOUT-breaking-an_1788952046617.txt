@@ -1,0 +1,130 @@
+Modify my existing invoice software WITHOUT breaking any existing invoice, VAT, ZATCA QR-code, PDF, customer, or calculation functionality.
+
+I want to add a WhatsApp sending feature for generated invoices.
+
+### 1. Add a WhatsApp recipient field
+
+On the invoice creation page, add a new field clearly labeled:
+
+**"WhatsApp Number to Send Invoice"**
+
+The field should:
+
+* Accept Saudi numbers and international numbers.
+* Allow formats such as `+9665XXXXXXXX` and `05XXXXXXXX`.
+* Validate the number before sending.
+* This field is ONLY for sending the invoice through WhatsApp.
+* **DO NOT display this field, its value, or any WhatsApp information anywhere inside the generated invoice PDF.**
+
+### 2. Generate and download the PDF
+
+When I click:
+
+**"Generate Invoice PDF"**
+
+the system must:
+
+1. Generate the invoice PDF exactly as it currently does.
+2. Automatically download the PDF to my device.
+3. Keep all existing invoice information and formatting unchanged.
+4. Keep the ZATCA-compliant QR code and VAT information unchanged.
+
+### 3. WhatsApp sending
+
+After the PDF is generated, use the WhatsApp number entered in the new field as the recipient.
+
+I want the system to send the generated invoice PDF to that WhatsApp number.
+
+IMPORTANT:
+
+* Do NOT pretend that a normal WhatsApp web link can automatically send a PDF.
+* If automatic sending requires WhatsApp Business Cloud API or another WhatsApp Business API provider, build the software so it can use that API.
+* Keep WhatsApp API credentials securely on the server using environment variables/secrets. NEVER expose API tokens in frontend code.
+* The PDF should be uploaded/sent as a WhatsApp document attachment.
+* Add a configurable message such as:
+
+"Dear Customer, please find your invoice attached. Thank you."
+
+### 4. If WhatsApp API is NOT configured
+
+Do NOT break the invoice system.
+
+Instead, provide a fallback:
+
+After PDF generation, show:
+
+**"Invoice PDF downloaded successfully."**
+
+and a button:
+
+**"Open WhatsApp & Send"**
+
+When clicked, open WhatsApp for the exact number entered, with a message ready to send.
+
+If direct PDF attachment cannot be preloaded through the WhatsApp link, clearly tell the user:
+
+**"PDF downloaded. Please attach the downloaded invoice in WhatsApp and send it."**
+
+Do not claim that the PDF was automatically sent if it wasn't.
+
+### 5. User interface
+
+Add a small WhatsApp section near the PDF generation button:
+
+WhatsApp Number:
+[ +966XXXXXXXXX ]
+
+[ Generate & Download PDF ]
+[ Send Invoice on WhatsApp ]
+
+The WhatsApp number should be used only for sending and should NOT appear on the invoice PDF.
+
+### 6. Important security requirements
+
+* Never expose WhatsApp API access tokens in frontend JavaScript.
+* Store API credentials in Replit Secrets/environment variables.
+* Validate and sanitize the phone number.
+* Do not log API tokens or sensitive customer information.
+* Handle failed WhatsApp sends gracefully.
+* Show clear statuses:
+
+  * "PDF generated"
+  * "PDF downloaded"
+  * "Sending to WhatsApp..."
+  * "Invoice sent successfully"
+  * "WhatsApp sending failed"
+
+### 7. Do not change existing functionality
+
+Before making changes, inspect the existing project and understand how PDF generation currently works.
+
+Do NOT rewrite the existing invoice system unnecessarily.
+
+Preserve:
+
+* Existing invoice design
+* VAT calculations
+* ZATCA QR code
+* Seller information
+* Customer information
+* Invoice numbering
+* Dates
+* PDF generation
+* Existing database/storage
+* Existing authentication
+* Existing UI functionality
+
+Only add the WhatsApp functionality and the new WhatsApp recipient field.
+
+Finally, test the complete flow:
+
+1. Enter invoice details.
+2. Enter WhatsApp number.
+3. Generate invoice.
+4. Confirm PDF downloads.
+5. Confirm WhatsApp recipient is the exact number entered.
+6. Confirm the WhatsApp number does NOT appear in the PDF.
+7. Confirm existing ZATCA QR code remains unchanged.
+8. Confirm errors are handled properly.
+
+Before finishing, explain exactly which WhatsApp method/API the implementation uses and whether the invoice is truly sent automatically or requires the user to press Send in WhatsApp.

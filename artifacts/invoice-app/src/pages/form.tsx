@@ -21,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FileText, ArrowRight, Save, Building2, Upload, X, ImageIcon } from "lucide-react";
+import { Plus, Trash2, FileText, Building2, Upload, X, ImageIcon, MessageCircle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function FormPage() {
@@ -283,6 +283,50 @@ export default function FormPage() {
                   <FormItem>
                     <FormLabel>Special Delivery Notes</FormLabel>
                     <FormControl><Input {...field} placeholder="e.g. Standard Cargo" /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </CardContent>
+            </Card>
+
+            {/* WhatsApp delivery settings — never rendered in the invoice/PDF */}
+            <Card className="border-emerald-200 shadow-sm overflow-hidden">
+              <CardHeader className="bg-emerald-50 pb-4">
+                <CardTitle className="text-lg flex items-center gap-2 text-emerald-800">
+                  <MessageCircle className="w-5 h-5" />
+                  WhatsApp Invoice Delivery
+                </CardTitle>
+                <CardDescription>
+                  Used only for sending. This number and message will not appear on the invoice PDF.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField control={control} name="whatsappRecipient" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>WhatsApp Number to Send Invoice</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="tel"
+                        inputMode="tel"
+                        placeholder="+9665XXXXXXXX or 05XXXXXXXX"
+                        autoComplete="tel"
+                      />
+                    </FormControl>
+                    <p className="text-xs text-muted-foreground">Saudi and international numbers are accepted.</p>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={control} name="whatsappMessage" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>WhatsApp Message</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        className="resize-none h-20"
+                        placeholder="Dear Customer, please find your invoice attached. Thank you."
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
