@@ -3,6 +3,7 @@ import { Invoice, defaultInvoice, invoiceSchema } from "./types";
 
 const INVOICE_DRAFT_KEY = "qafila-invoice-draft";
 const INVOICE_COUNTER_KEY = "qafila-invoice-counter";
+const INVOICE_COMPLETED_KEY = "qafila-invoice-completed";
 const FIRST_INVOICE_NUMBER = 5770;
 
 function getCurrentInvoiceNumber(): number {
@@ -34,15 +35,6 @@ function createFreshInvoice(invoiceNumber: number): Invoice {
 
 function loadInvoiceDraft(): Invoice {
   try {
-    const navigationEntry = performance.getEntriesByType(
-      "navigation",
-    )[0] as PerformanceNavigationTiming | undefined;
-
-    if (navigationEntry?.type === "reload") {
-      window.localStorage.removeItem(INVOICE_DRAFT_KEY);
-      return createFreshInvoice(getNextInvoiceNumber());
-    }
-
     const savedDraft = window.localStorage.getItem(INVOICE_DRAFT_KEY);
     if (!savedDraft) {
       return createFreshInvoice(getCurrentInvoiceNumber());
@@ -92,12 +84,30 @@ function loadInvoiceDraft(): Invoice {
 interface InvoiceContextType {
   invoice: Invoice;
   setInvoice: React.Dispatch<React.SetStateAction<Invoice>>;
+  invoiceCompleted: boolean;
+  markInvoiceCompleted: () => void;
+  startNextInvoice: () => void;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export function InvoiceProvider({ children }: { children: ReactNode }) {
   const [invoice, setInvoice] = useState<Invoice>(loadInvoiceDraft);
+  const [invoiceCompleted, setInvoiceCompleted] = useState(
+    () => window.localStorage.getItem(INVOICE_COMPLETED_KEY) === "true",
+  );
+
+  const markInvoiceCompleted = () => {
+    setInvoiceCompleted(true);
+    window.localStorage.setItem(INVOICE_COMPLETED_KEY, "true");
+  };
+
+  const startNextInvoice = () => {
+    const nextNumber = getNextInvoiceNumber();
+    setInvoice(createFreshInvoice(nextNumber));
+    setInvoiceCompleted(false);
+    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
+  };
 
   useEffect(() => {
     try {
@@ -108,7 +118,15 @@ export function InvoiceProvider({ children }: { children: ReactNode }) {
   }, [invoice]);
 
   return (
-    <InvoiceContext.Provider value={{ invoice, setInvoice }}>
+    <InvoiceContext.Provider
+      value={{
+        invoice,
+        setInvoice,
+        invoiceCompleted,
+        markInvoiceCompleted,
+        startNextInvoice,
+      }}
+    >
       {children}
     </InvoiceContext.Provider>
   );
