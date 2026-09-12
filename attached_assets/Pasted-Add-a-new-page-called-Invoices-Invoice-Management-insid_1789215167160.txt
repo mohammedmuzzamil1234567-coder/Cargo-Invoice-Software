@@ -1,0 +1,111 @@
+Add a new page called "Invoices" / "Invoice Management" inside my existing Qafila Al Qaswa invoice website.
+
+IMPORTANT:
+- Do NOT redesign or break the existing invoice creation page.
+- Do NOT remove or change any existing ZATCA/e-invoicing, VAT, QR code, PDF generation, customer, or company information features.
+- This must be an additional page that works with the invoices already created in the system.
+- Keep the existing website design, colors, fonts, navigation style, and branding consistent.
+
+PAGE: INVOICE MANAGEMENT
+
+Create a dedicated page where all invoices created through the existing invoice system are automatically stored and displayed.
+
+Each invoice should have:
+
+1. Invoice Number
+2. Invoice Date
+3. Customer Name
+4. Customer Phone Number
+5. Customer VAT Number (if available)
+6. Total Amount
+7. VAT Amount
+8. Grand Total
+9. Payment Status
+10. Actions
+
+PAYMENT STATUS:
+- Every newly created invoice must automatically be marked as "UNPAID".
+- Add a simple clickable checkbox/tick or button to change the status.
+- When the customer pays, I can click the checkbox/button and change it from "UNPAID" to "PAID".
+- Paid invoices should clearly show a green "PAID" status/tick.
+- Unpaid invoices should clearly show a red/orange "UNPAID" status.
+- The payment status must be saved permanently in the database.
+- Refreshing the page must NOT reset the payment status.
+- Allow me to change a PAID invoice back to UNPAID if necessary.
+
+INVOICE ACTIONS:
+For every invoice, provide:
+- View invoice
+- Download PDF
+- Edit invoice if allowed by the existing system
+- Mark as Paid / Mark as Unpaid
+- Delete invoice, but show a confirmation before deleting
+
+SEARCH AND FILTERS:
+Add:
+- Search by invoice number
+- Search by customer name
+- Search by customer phone number
+- Filter by PAID
+- Filter by UNPAID
+- Filter by date
+- Filter by customer
+
+DASHBOARD SUMMARY:
+At the top of the page show:
+- Total Invoices
+- Paid Invoices
+- Unpaid Invoices
+- Total Invoiced Amount
+- Total Paid Amount
+- Total Unpaid Amount
+
+These numbers should automatically update whenever an invoice is created or its payment status changes.
+
+IMPORTANT DATABASE REQUIREMENT:
+Connect this page to the same invoice data/database used by the existing invoice creation system.
+
+Whenever I create a new invoice:
+1. Save the invoice normally.
+2. Automatically store it in the Invoice Management page.
+3. Set Payment Status = UNPAID by default.
+4. Keep all invoice information available for viewing and PDF downloading.
+
+Whenever I mark an invoice as PAID:
+- Save the status to the database immediately.
+- Update the dashboard totals.
+- Update the invoice list without needing to manually refresh.
+
+RESPONSIVE DESIGN:
+The page must work properly on:
+- Mobile phones
+- Tablets
+- Desktop computers
+
+MOBILE:
+On mobile, make the invoice list easy to use. If a table becomes too wide, convert each invoice into a clean card layout instead of forcing horizontal scrolling.
+
+SECURITY:
+- Only authorized users of my invoice software should be able to view or modify invoices.
+- Do not expose invoice/customer data publicly.
+- Validate all database operations.
+- Ask for confirmation before deleting an invoice.
+
+COMPANY BRANDING:
+Use my existing company information and branding:
+Company name: Qafila Al Qaswa
+
+NAVIGATION:
+Add "Invoices" to the existing website navigation/sidebar so I can easily access this page.
+
+Before finishing:
+- Check that existing invoice creation still works.
+- Check that newly created invoices appear automatically in the Invoice Management page.
+- Check that invoices default to UNPAID.
+- Check that PAID/UNPAID status persists after logout/login and page refresh.
+- Check that PDF downloading still works.
+- Check that existing ZATCA/VAT functionality has not been changed or broken.
+- Do not create duplicate invoice records.
+- Do not create a separate database if the existing application already has an invoice database. Reuse the existing database/schema and extend it if necessary.
+
+Make the implementation production-ready, clean, and simple enough for a non-technical business user to operate.

@@ -84,6 +84,10 @@ function loadInvoiceDraft(): Invoice {
 interface InvoiceContextType {
   invoice: Invoice;
   setInvoice: React.Dispatch<React.SetStateAction<Invoice>>;
+  selectedInvoiceId: string | null;
+  loadInvoice: (invoice: Invoice, id?: string | null) => void;
+  clearSelectedInvoice: () => void;
+  startNewDraft: () => void;
   invoiceCompleted: boolean;
   markInvoiceCompleted: () => void;
   startNextInvoice: () => void;
@@ -93,6 +97,7 @@ const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export function InvoiceProvider({ children }: { children: ReactNode }) {
   const [invoice, setInvoice] = useState<Invoice>(loadInvoiceDraft);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [invoiceCompleted, setInvoiceCompleted] = useState(
     () => window.localStorage.getItem(INVOICE_COMPLETED_KEY) === "true",
   );
@@ -107,7 +112,25 @@ export function InvoiceProvider({ children }: { children: ReactNode }) {
     setInvoice(createFreshInvoice(nextNumber));
     setInvoiceCompleted(false);
     window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
+    setSelectedInvoiceId(null);
   };
+
+  const startNewDraft = () => {
+    const number = invoiceCompleted ? getNextInvoiceNumber() : getCurrentInvoiceNumber();
+    setInvoice(createFreshInvoice(number));
+    setSelectedInvoiceId(null);
+    setInvoiceCompleted(false);
+    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
+  };
+
+  const loadInvoice = (nextInvoice: Invoice, id?: string | null) => {
+    setInvoice(nextInvoice);
+    setSelectedInvoiceId(id ?? null);
+    setInvoiceCompleted(false);
+    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
+  };
+
+  const clearSelectedInvoice = () => setSelectedInvoiceId(null);
 
   useEffect(() => {
     try {
@@ -122,6 +145,10 @@ export function InvoiceProvider({ children }: { children: ReactNode }) {
       value={{
         invoice,
         setInvoice,
+        selectedInvoiceId,
+        loadInvoice,
+        clearSelectedInvoice,
+        startNewDraft,
         invoiceCompleted,
         markInvoiceCompleted,
         startNextInvoice,

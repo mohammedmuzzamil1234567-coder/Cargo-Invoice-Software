@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: invoices
+    description: Protected invoice management operations
 paths:
   /healthz:
     get:
@@ -24,7 +26,215 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      summary: List invoices
+      security:
+        - clerk: []
+      parameters:
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/PaymentStatus"
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/Customer"
+      responses:
+        "200":
+          description: Invoices and dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createInvoice
+      tags: [invoices]
+      summary: Create an invoice
+      description: Creates an invoice or returns the existing owner-scoped invoice with the same invoice number.
+      security:
+        - clerk: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceCreateRequest"
+      responses:
+        "200":
+          description: Existing idempotent invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceResponse"
+        "201":
+          description: Created invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /invoices/{id}:
+    get:
+      operationId: getInvoice
+      tags: [invoices]
+      summary: Get an invoice
+      security:
+        - clerk: []
+      parameters:
+        - $ref: "#/components/parameters/InvoiceId"
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceInvoice
+      tags: [invoices]
+      summary: Replace invoice data
+      security:
+        - clerk: []
+      parameters:
+        - $ref: "#/components/parameters/InvoiceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdateRequest"
+      responses:
+        "200":
+          description: Updated invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteInvoice
+      tags: [invoices]
+      summary: Delete an invoice
+      security:
+        - clerk: []
+      parameters:
+        - $ref: "#/components/parameters/InvoiceId"
+      responses:
+        "204":
+          description: Invoice deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /invoices/{id}/status:
+    patch:
+      operationId: updateInvoicePaymentStatus
+      tags: [invoices]
+      summary: Change invoice payment status
+      security:
+        - clerk: []
+      parameters:
+        - $ref: "#/components/parameters/InvoiceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceStatusRequest"
+      responses:
+        "200":
+          description: Updated invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  securitySchemes:
+    clerk:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    InvoiceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+    PaymentStatus:
+      name: status
+      in: query
+      schema:
+        $ref: "#/components/schemas/PaymentStatus"
+    DateFrom:
+      name: dateFrom
+      in: query
+      schema:
+        type: string
+    DateTo:
+      name: dateTo
+      in: query
+      schema:
+        type: string
+    Customer:
+      name: customer
+      in: query
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Invoice not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: Invoice conflicts with an existing record
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +243,118 @@ components:
           type: string
       required:
         - status
+    PaymentStatus:
+      type: string
+      enum: [PAID, UNPAID]
+    InvoiceEntity:
+      type: object
+      properties:
+        invoiceNumber:
+          type: string
+          minLength: 1
+        invoiceDate:
+          type: string
+          format: date
+        customerName:
+          type: string
+          minLength: 1
+        customerPhone:
+          type: string
+        customerVatNumber:
+          type: string
+        subtotal:
+          type: number
+        vat:
+          type: number
+        grandTotal:
+          type: number
+        paymentStatus:
+          $ref: "#/components/schemas/PaymentStatus"
+        invoiceJson:
+          type: object
+          additionalProperties: true
+      required:
+        - invoiceNumber
+        - invoiceDate
+        - customerName
+        - subtotal
+        - vat
+        - grandTotal
+        - invoiceJson
+    InvoiceCreateRequest:
+      allOf:
+        - $ref: "#/components/schemas/InvoiceEntity"
+      description: Invoice entity to create. The owner is taken from Clerk authentication.
+    InvoiceUpdateRequest:
+      allOf:
+        - $ref: "#/components/schemas/InvoiceEntity"
+      description: Complete replacement invoice entity. The owner is taken from Clerk authentication.
+    InvoiceStatusRequest:
+      type: object
+      properties:
+        paymentStatus:
+          $ref: "#/components/schemas/PaymentStatus"
+      required:
+        - paymentStatus
+    InvoiceResponse:
+      allOf:
+        - $ref: "#/components/schemas/InvoiceEntity"
+        - type: object
+          properties:
+            id:
+              type: string
+            ownerId:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+          required:
+            - id
+            - ownerId
+            - createdAt
+            - updatedAt
+    InvoiceSummary:
+      type: object
+      properties:
+        totalInvoices:
+          type: number
+        paidInvoices:
+          type: number
+        unpaidInvoices:
+          type: number
+        totalInvoicedAmount:
+          type: number
+        totalPaidAmount:
+          type: number
+        totalUnpaidAmount:
+          type: number
+      required:
+        - totalInvoices
+        - paidInvoices
+        - unpaidInvoices
+        - totalInvoicedAmount
+        - totalPaidAmount
+        - totalUnpaidAmount
+    InvoiceListResponse:
+      type: object
+      properties:
+        invoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceResponse"
+        summary:
+          $ref: "#/components/schemas/InvoiceSummary"
+      required: [invoices, summary]
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+      required:
+        - message
 

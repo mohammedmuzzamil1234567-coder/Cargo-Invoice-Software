@@ -7,6 +7,9 @@ import { format } from "date-fns";
 import { QRCodeSVG } from "qrcode.react";
 import { encodeZatcaQR, validateZatcaData } from "@/lib/zatca";
 import { createInvoicePdf, downloadInvoicePdf } from "@/lib/invoice-pdf";
+import { useCreateInvoice, useReplaceInvoice, getListInvoicesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { invoiceToRequest } from "@/lib/invoice-api";
 import {
   canShareInvoicePdf,
   getWhatsAppStatus,
@@ -58,12 +61,16 @@ export default function PreviewPage() {
     invoiceCompleted,
     markInvoiceCompleted,
     startNextInvoice,
+    selectedInvoiceId,
   } = useInvoice();
   const [, setLocation] = useLocation();
   const invoiceSheetRef = useRef<HTMLDivElement>(null);
   const [whatsAppConfigured, setWhatsAppConfigured] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [deliveryStatus, setDeliveryStatus] = useState("");
+  const createMutation = useCreateInvoice();
+  const replaceMutation = useReplaceInvoice();
+  const queryClient = useQueryClient();
 
   const handlePrint = () => window.print();
 
@@ -73,14 +80,26 @@ export default function PreviewPage() {
       .catch(() => setWhatsAppConfigured(false));
   }, []);
 
+  const persistInvoice = async () => {
+    const request = invoiceToRequest(invoice, "UNPAID");
+    if (selectedInvoiceId) {
+      await replaceMutation.mutateAsync({ id: selectedInvoiceId, data: request });
+    } else {
+      await createMutation.mutateAsync({ data: request });
+    }
+    await queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+  };
+
   const buildAndDownloadPdf = async () => {
     if (!invoiceSheetRef.current) {
       throw new Error("Invoice is not ready yet.");
     }
     setDeliveryStatus("Generating PDF...");
     const pdf = await createInvoicePdf(invoiceSheetRef.current, invoice.invoiceNumber);
+    setDeliveryStatus("Saving invoice record...");
+    await persistInvoice();
     downloadInvoicePdf(pdf.blob, pdf.filename);
-    markInvoiceCompleted();
+    if (!selectedInvoiceId) markInvoiceCompleted();
     setDeliveryStatus("Invoice PDF downloaded successfully.");
     return pdf;
   };
@@ -90,7 +109,7 @@ export default function PreviewPage() {
     try {
       await buildAndDownloadPdf();
     } catch (error) {
-      setDeliveryStatus(error instanceof Error ? error.message : "PDF generation failed.");
+      setDeliveryStatus(error instanceof Error ? `Invoice was not completed: ${error.message}` : "Invoice was not completed.");
     } finally {
       setIsWorking(false);
     }
@@ -149,13 +168,21 @@ export default function PreviewPage() {
       }
       setDeliveryStatus(
         error instanceof Error
-          ? error.message
-          : "WhatsApp sending failed. The PDF download was not affected.",
+          ? `Invoice was not completed: ${error.message}`
+          : "Invoice was not completed. Please try again.",
       );
     } finally {
       setIsWorking(false);
     }
   };
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("download") === "1") {
+      const timer = window.setTimeout(() => { void handleGeneratePdf(); }, 250);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, []);
 
   // ZATCA QR
   const zatcaData = {
@@ -183,7 +210,7 @@ export default function PreviewPage() {
           size="sm"
           onClick={() => {
             if (invoiceCompleted) startNextInvoice();
-            setLocation("/");
+            setLocation("/create");
           }}
           className="text-gray-600 hover:text-green-800 hover:bg-green-50 rounded-xl"
         >
