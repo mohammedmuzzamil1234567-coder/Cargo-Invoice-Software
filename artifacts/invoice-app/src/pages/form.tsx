@@ -246,7 +246,7 @@ export default function FormPage() {
                 <FormField control={control} name="invoiceNumber" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Invoice Number</FormLabel>
-                    <FormControl><Input {...field} className="font-mono" /></FormControl>
+                    <FormControl><Input {...field} readOnly className="font-mono bg-muted/40" /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />

@@ -71,7 +71,7 @@ export const defaultInvoice: Invoice = {
   isVatRegistered: true,
   vatNumber: "314976987800003",
 
-  invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+  invoiceNumber: "5770",
   invoiceDate: new Date(),
   paymentMethod: "Bank Transfer",
   specialDelivery: "Standard Cargo",
