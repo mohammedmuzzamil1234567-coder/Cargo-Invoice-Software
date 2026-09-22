@@ -25,7 +25,13 @@ import { Plus, Trash2, FileText, Building2, Upload, X, ImageIcon, MessageCircle 
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function FormPage() {
-  const { invoice, setInvoice } = useInvoice();
+  const {
+    invoice,
+    setInvoice,
+    selectedInvoiceId,
+    invoiceCompleted,
+    startNextInvoice,
+  } = useInvoice();
   const [, setLocation] = useLocation();
 
   const form = useForm<Invoice>({
@@ -33,7 +39,7 @@ export default function FormPage() {
     defaultValues: invoice,
   });
 
-  const { control, handleSubmit, setValue, register, watch } = form;
+  const { control, handleSubmit, setValue, register, reset, watch } = form;
   const companyLogo = watch("companyLogo");
   const logoInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -55,6 +61,21 @@ export default function FormPage() {
   const isVatRegistered = useWatch({ control, name: "isVatRegistered" });
   const senderVatRegistered = useWatch({ control, name: "sender.isVatRegistered" });
   const receiverVatRegistered = useWatch({ control, name: "receiver.isVatRegistered" });
+
+  // Returning to invoice creation after completing a download always starts
+  // exactly one fresh invoice, regardless of whether navigation used Back,
+  // the brand link, browser history, or a page refresh.
+  useEffect(() => {
+    if (invoiceCompleted && !selectedInvoiceId) {
+      startNextInvoice();
+    }
+  }, [invoiceCompleted, selectedInvoiceId, startNextInvoice]);
+
+  // React Hook Form reads defaultValues only on mount. Keep it synchronized
+  // when the context swaps a completed invoice for the next numbered draft.
+  useEffect(() => {
+    reset(invoice);
+  }, [invoice, reset]);
 
   // Auto-calculate totals — update only computed fields to avoid interrupting user input
   useEffect(() => {

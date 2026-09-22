@@ -7,4 +7,4 @@ Refreshing the browser, switching mobile apps, or returning from WhatsApp must p
 
 **Why:** Mobile users regularly leave the browser to share through WhatsApp and then return. Treating that return like a new invoice can lose data or skip invoice numbers.
 
-**How to apply:** Keep draft and completion state durable across reloads, and distinguish new invoices from historical view/edit/download flows whenever changing serial state.
+**How to apply:** Keep draft and completion state durable across reloads, and distinguish new invoices from historical view/edit/download flows whenever changing serial state. Consume the completion marker atomically when the creation form is entered so navigation can advance the serial only once. Never allow a stale saved draft to lower the current counter.

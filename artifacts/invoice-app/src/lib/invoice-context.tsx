@@ -59,7 +59,7 @@ function loadInvoiceDraft(): Invoice {
       if (restoredNumber >= FIRST_INVOICE_NUMBER) {
         window.localStorage.setItem(
           INVOICE_COUNTER_KEY,
-          String(restoredNumber),
+          String(Math.max(getCurrentInvoiceNumber(), restoredNumber)),
         );
       }
     }
@@ -108,19 +108,29 @@ export function InvoiceProvider({ children }: { children: ReactNode }) {
   };
 
   const startNextInvoice = () => {
-    const nextNumber = getNextInvoiceNumber();
+    // Claim the completed invoice synchronously so repeated navigation,
+    // refreshes, or effects cannot advance the counter more than once.
+    const shouldAdvance =
+      window.localStorage.getItem(INVOICE_COMPLETED_KEY) === "true";
+    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
+    const nextNumber = shouldAdvance
+      ? getNextInvoiceNumber()
+      : getCurrentInvoiceNumber();
     setInvoice(createFreshInvoice(nextNumber));
     setInvoiceCompleted(false);
-    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
     setSelectedInvoiceId(null);
   };
 
   const startNewDraft = () => {
-    const number = invoiceCompleted ? getNextInvoiceNumber() : getCurrentInvoiceNumber();
+    const shouldAdvance =
+      window.localStorage.getItem(INVOICE_COMPLETED_KEY) === "true";
+    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
+    const number = shouldAdvance
+      ? getNextInvoiceNumber()
+      : getCurrentInvoiceNumber();
     setInvoice(createFreshInvoice(number));
     setSelectedInvoiceId(null);
     setInvoiceCompleted(false);
-    window.localStorage.removeItem(INVOICE_COMPLETED_KEY);
   };
 
   const loadInvoice = (nextInvoice: Invoice, id?: string | null) => {
