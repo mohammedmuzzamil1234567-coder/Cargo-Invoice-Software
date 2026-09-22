@@ -9,6 +9,7 @@ import { encodeZatcaQR, validateZatcaData } from "@/lib/zatca";
 import { createInvoicePdf, downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { useCreateInvoice, useReplaceInvoice, getListInvoicesQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@clerk/react";
 import { invoiceToRequest } from "@/lib/invoice-api";
 import {
   canShareInvoicePdf,
@@ -71,6 +72,7 @@ export default function PreviewPage() {
   const createMutation = useCreateInvoice();
   const replaceMutation = useReplaceInvoice();
   const queryClient = useQueryClient();
+  const { isSignedIn } = useAuth();
 
   const handlePrint = () => window.print();
 
@@ -96,8 +98,10 @@ export default function PreviewPage() {
     }
     setDeliveryStatus("Generating PDF...");
     const pdf = await createInvoicePdf(invoiceSheetRef.current, invoice.invoiceNumber);
-    setDeliveryStatus("Saving invoice record...");
-    await persistInvoice();
+    if (isSignedIn) {
+      setDeliveryStatus("Saving invoice record...");
+      await persistInvoice();
+    }
     downloadInvoicePdf(pdf.blob, pdf.filename);
     if (!selectedInvoiceId) markInvoiceCompleted();
     setDeliveryStatus("Invoice PDF downloaded successfully.");

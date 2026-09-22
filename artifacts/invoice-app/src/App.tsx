@@ -5,11 +5,10 @@ import { shadcn } from "@clerk/themes";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch, Router as WouterRouter, Redirect, useLocation } from "wouter";
+import { Route, Switch, Router as WouterRouter, useLocation } from "wouter";
 import NotFound from "@/pages/not-found";
 import FormPage from "@/pages/form";
 import PreviewPage from "@/pages/preview";
-import LandingPage from "@/pages/landing";
 import InvoicesPage from "@/pages/invoices";
 import { InvoiceProvider } from "@/lib/invoice-context";
 
@@ -27,8 +26,6 @@ function CacheInvalidator() {
 function SignInPage() { return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f3f7f3] px-4"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></div>; }
 function SignUpPage() { return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f3f7f3] px-4"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>; }
 function Protected({ children }: { children: ReactNode }) { return <Show when="signed-in" fallback={<RedirectToSignIn />}><>{children}</></Show>; }
-function Home() { return <Show when="signed-in" fallback={<LandingPage />}><Redirect to="/create" /></Show>; }
-
 const appearance = {
   theme: shadcn, cssLayerName: "clerk",
   options: { logoPlacement: "inside" as const, logoLinkUrl: basePath || "/", logoImageUrl: `${window.location.origin}${basePath}/logo.svg` },
@@ -38,11 +35,11 @@ const appearance = {
 
 function Router() {
   return <Switch>
-    <Route path="/" component={Home} />
+    <Route path="/" component={FormPage} />
     <Route path="/sign-in/*?" component={SignInPage} />
     <Route path="/sign-up/*?" component={SignUpPage} />
-    <Route path="/create">{() => <Protected><FormPage /></Protected>}</Route>
-    <Route path="/preview">{() => <Protected><PreviewPage /></Protected>}</Route>
+    <Route path="/create" component={FormPage} />
+    <Route path="/preview" component={PreviewPage} />
     <Route path="/invoices">{() => <Protected><InvoicesPage /></Protected>}</Route>
     <Route component={NotFound} />
   </Switch>;
