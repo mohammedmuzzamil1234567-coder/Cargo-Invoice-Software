@@ -145,6 +145,16 @@ export function InvoiceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       window.localStorage.setItem(INVOICE_DRAFT_KEY, JSON.stringify(invoice));
+      const manualNumber = Number(invoice.invoiceNumber);
+      if (
+        Number.isInteger(manualNumber) &&
+        manualNumber >= FIRST_INVOICE_NUMBER
+      ) {
+        window.localStorage.setItem(
+          INVOICE_COUNTER_KEY,
+          String(Math.max(getCurrentInvoiceNumber(), manualNumber)),
+        );
+      }
     } catch {
       // Keep the in-memory invoice usable if browser storage is unavailable/full.
     }
