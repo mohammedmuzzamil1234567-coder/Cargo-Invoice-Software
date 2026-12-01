@@ -56,6 +56,17 @@ const G800 = "#166534"; // green-800
 const G700 = "#15803d"; // green-700
 const G900 = "#14532d"; // green-900
 
+type PendingInvoiceShare = {
+  blob: Blob;
+  filename: string;
+  message: string;
+};
+
+type WhatsAppTarget = {
+  number: string;
+  message: string;
+};
+
 export default function PreviewPage() {
   const {
     invoice,
@@ -69,6 +80,8 @@ export default function PreviewPage() {
   const [whatsAppConfigured, setWhatsAppConfigured] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [deliveryStatus, setDeliveryStatus] = useState("");
+  const [pendingShare, setPendingShare] = useState<PendingInvoiceShare | null>(null);
+  const [whatsAppTarget, setWhatsAppTarget] = useState<WhatsAppTarget | null>(null);
   const createMutation = useCreateInvoice();
   const replaceMutation = useReplaceInvoice();
   const queryClient = useQueryClient();
@@ -121,6 +134,8 @@ export default function PreviewPage() {
 
   const handleWhatsApp = async () => {
     setIsWorking(true);
+    setPendingShare(null);
+    setWhatsAppTarget(null);
     try {
       const pdf = await buildAndDownloadPdf();
       const message =
@@ -130,50 +145,85 @@ export default function PreviewPage() {
 
       if (whatsAppConfigured) {
         if (!number) {
-          throw new Error(
-            "Enter a valid WhatsApp number in Receiver Contact Number.",
+          setDeliveryStatus(
+            "PDF downloaded. Enter a valid Receiver Contact Number to send it through WhatsApp.",
           );
+          return;
         }
         setDeliveryStatus("Sending to WhatsApp...");
-        await sendInvoiceOnWhatsApp({
-          number,
-          message,
-          blob: pdf.blob,
-          filename: pdf.filename,
-        });
-        setDeliveryStatus("Invoice sent successfully.");
-      } else if (canShareInvoicePdf(pdf.blob, pdf.filename)) {
-        setDeliveryStatus("Opening your phone's share menu with the PDF attached...");
-        await shareInvoicePdf({
-          blob: pdf.blob,
-          filename: pdf.filename,
-          message,
-        });
-        setDeliveryStatus(
-          "PDF downloaded and shared. Choose WhatsApp, select the contact, and send it.",
-        );
-      } else {
-        if (!number) {
-          throw new Error(
-            "PDF downloaded. Enter a valid Receiver Contact Number to open its WhatsApp chat.",
+        try {
+          await sendInvoiceOnWhatsApp({
+            number,
+            message,
+            blob: pdf.blob,
+            filename: pdf.filename,
+          });
+          setDeliveryStatus("Invoice sent successfully.");
+        } catch (error) {
+          setWhatsAppTarget({ number, message });
+          setDeliveryStatus(
+            error instanceof Error
+              ? `PDF downloaded, but WhatsApp could not send it: ${error.message}`
+              : "PDF downloaded, but WhatsApp could not send it. You can open WhatsApp and attach the file.",
           );
         }
-        openWhatsAppFallback(number, message);
+      } else if (canShareInvoicePdf(pdf.blob, pdf.filename)) {
+        const share = { blob: pdf.blob, filename: pdf.filename, message };
+        setPendingShare(share);
+        if (number) setWhatsAppTarget({ number, message });
+        setDeliveryStatus("Opening your phone's share menu with the PDF attached...");
+        try {
+          await shareInvoicePdf(share);
+          setPendingShare(null);
+          setWhatsAppTarget(null);
+          setDeliveryStatus(
+            "PDF downloaded and shared. Choose WhatsApp, select the contact, and send it.",
+          );
+        } catch (error) {
+          setDeliveryStatus(
+            error instanceof DOMException && error.name === "AbortError"
+              ? "PDF downloaded. Sharing was cancelled; you can tap Share PDF to try again or attach it in WhatsApp."
+              : "PDF downloaded. Your browser blocked the share menu; tap Share PDF to retry or open WhatsApp.",
+          );
+        }
+      } else {
+        if (!number) {
+          setDeliveryStatus(
+            "PDF downloaded. Enter a valid Receiver Contact Number to open its WhatsApp chat.",
+          );
+          return;
+        }
+        setWhatsAppTarget({ number, message });
         setDeliveryStatus(
-          "PDF downloaded. Please attach the downloaded invoice in WhatsApp and send it.",
+          "PDF downloaded. Open WhatsApp below and attach the invoice file.",
         );
       }
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        setDeliveryStatus(
-          "Sharing was cancelled. The invoice PDF was still downloaded.",
-        );
-        return;
-      }
       setDeliveryStatus(
         error instanceof Error
           ? `Invoice was not completed: ${error.message}`
           : "Invoice was not completed. Please try again.",
+      );
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const handleRetryShare = async () => {
+    if (!pendingShare) return;
+    setIsWorking(true);
+    try {
+      await shareInvoicePdf(pendingShare);
+      setPendingShare(null);
+      setWhatsAppTarget(null);
+      setDeliveryStatus(
+        "PDF shared. Choose WhatsApp, select the contact, and send it.",
+      );
+    } catch (error) {
+      setDeliveryStatus(
+        error instanceof DOMException && error.name === "AbortError"
+          ? "PDF downloaded. Sharing was cancelled; you can attach it in WhatsApp."
+          : "PDF downloaded. Sharing is still blocked; open WhatsApp and attach the file.",
       );
     } finally {
       setIsWorking(false);
@@ -235,6 +285,38 @@ export default function PreviewPage() {
           <p className="w-full text-center text-xs font-medium text-gray-600" role="status">
             {deliveryStatus}
           </p>
+        )}
+        {(pendingShare || whatsAppTarget) && (
+          <div className="flex w-full flex-wrap justify-center gap-2">
+            {pendingShare && (
+              <Button
+                disabled={isWorking}
+                onClick={handleRetryShare}
+                size="sm"
+                variant="outline"
+                className="rounded-xl"
+              >
+                <MessageCircle className="mr-2 h-4 w-4" />
+                Tap to Share PDF
+              </Button>
+            )}
+            {whatsAppTarget && (
+              <Button
+                onClick={() =>
+                  openWhatsAppFallback(
+                    whatsAppTarget.number,
+                    whatsAppTarget.message,
+                  )
+                }
+                size="sm"
+                variant="outline"
+                className="rounded-xl"
+              >
+                <MessageCircle className="mr-2 h-4 w-4" />
+                Open WhatsApp
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
