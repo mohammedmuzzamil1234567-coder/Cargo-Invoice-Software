@@ -334,21 +334,11 @@ export default function PreviewPage() {
 
             {/* Logo */}
             <div className="flex flex-col items-center justify-start" style={{ width: "22%" }}>
-              {invoice.companyLogo ? (
-                <img src={invoice.companyLogo} alt="Logo" className="max-h-[90px] max-w-[130px] object-contain" />
-              ) : (
-                <div className="w-[110px] h-[90px] flex flex-col items-center justify-center border-2 rounded-xl p-2" style={{ borderColor: G800 }}>
-                  <svg viewBox="0 0 100 100" fill="none" className="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 5L90 28V72L50 95L10 72V28L50 5Z" stroke={G800} strokeWidth="5" />
-                    <path d="M50 28C38.95 28 30 36.95 30 48C30 56.5 35.07 63.8 42.3 67.1L42.3 72L57.7 72L57.7 67.1C64.93 63.8 70 56.5 70 48C70 36.95 61.05 28 50 28Z" fill={G800} opacity="0.15" />
-                    <circle cx="50" cy="48" r="14" stroke={G800} strokeWidth="4" />
-                    <path d="M60 58L72 70" stroke={G800} strokeWidth="6" strokeLinecap="round" />
-                  </svg>
-                  <p className="text-[6px] font-black text-center mt-1 leading-tight uppercase tracking-wider" style={{ color: G800 }}>
-                    QAFILAT AL-QASWA<br/>COMPANY
-                  </p>
-                </div>
-              )}
+              <img
+                src={invoice.companyLogo || `${import.meta.env.BASE_URL}qaswa-logo.png`}
+                alt="Qaswa company logo"
+                className="max-h-[90px] max-w-[130px] object-contain"
+              />
             </div>
 
             {/* Company Name Center */}
