@@ -1,9 +1,9 @@
 import { ArrowRight, Check, FileText, ShieldCheck, Truck } from "lucide-react";
 import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { useAuth } from "@/lib/auth-context";
 
 export default function LandingPage() {
-  const { isSignedIn } = useUser();
+  const { isSignedIn } = useAuth();
   if (isSignedIn) return <Link href="/create" className="hidden" />;
   return <main className="min-h-[100dvh] overflow-hidden bg-[#f3f7f3] text-[#16352b]">
     <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 lg:px-8">

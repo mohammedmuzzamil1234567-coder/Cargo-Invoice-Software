@@ -1,16 +1,21 @@
 import type { ReactNode } from "react";
 import { FilePlus2, FileText, LayoutDashboard, LogOut } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { Show, useClerk, UserButton, useUser } from "@clerk/react";
+import { useAuth } from "@/lib/auth-context";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
-  const { signOut } = useClerk();
-  const { user } = useUser();
+  const [location, setLocation] = useLocation();
+  const { isSignedIn, username, logout } = useAuth();
   const nav = [
     { href: "/create", label: "Create invoice", arabic: "إنشاء فاتورة", icon: FilePlus2 },
     { href: "/invoices", label: "Invoices", arabic: "الفواتير", icon: FileText },
   ];
+
+  const handleSignOut = async () => {
+    await logout();
+    setLocation("/sign-in", { replace: true });
+  };
+
   return (
     <div className="min-h-[100dvh] bg-[#f3f7f3] text-[#16352b]">
       <header className="sticky top-0 z-40 border-b border-[#d9e6dc] bg-[#f8fbf8]/95 backdrop-blur">
@@ -23,11 +28,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             {nav.map(({ href, label, arabic, icon: Icon }) => <Link key={href} href={href} className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${location === href ? "bg-[#e2efe5] text-[#165c43]" : "text-[#667a70] hover:bg-[#eef5ef]"}`}><Icon size={16} />{label}<span className="font-arabic text-xs text-[#9aa99f]">{arabic}</span></Link>)}
           </nav>
           <div className="flex items-center gap-3">
-            <Show when="signed-in">
-              <div className="hidden text-right sm:block"><div className="text-xs font-semibold">{user?.firstName || user?.emailAddresses[0]?.emailAddress}</div><div className="text-[10px] text-[#829188]">Workspace owner</div></div>
-              <UserButton />
-              <button className="hidden rounded-lg p-2 text-[#829188] hover:bg-[#eef5ef] sm:block" onClick={() => signOut({ redirectUrl: "/" })} title="Sign out"><LogOut size={16} /></button>
-            </Show>
+            {isSignedIn && (
+              <>
+                <div className="hidden text-right sm:block">
+                  <div className="text-xs font-semibold">{username || "Owner"}</div>
+                  <div className="text-[10px] text-[#829188]">Workspace owner</div>
+                </div>
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 rounded-lg border border-[#d9e6dc] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#50675b] hover:bg-[#eef5ef] hover:text-[#165c43]"
+                  onClick={handleSignOut}
+                  title="Sign out"
+                >
+                  <LogOut size={14} />
+                  <span>Sign out</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
         <nav className="flex border-t border-[#edf2ed] px-4 py-1 md:hidden">{nav.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className={`flex flex-1 items-center justify-center gap-2 py-2 text-xs font-semibold ${location === href ? "text-[#165c43]" : "text-[#829188]"}`}><Icon size={15} />{label}</Link>)}</nav>

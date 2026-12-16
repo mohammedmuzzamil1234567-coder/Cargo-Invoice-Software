@@ -9,7 +9,7 @@ import { encodeZatcaQR, validateZatcaData } from "@/lib/zatca";
 import { createInvoicePdf, downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { useCreateInvoice, useReplaceInvoice, getListInvoicesQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "@/lib/auth-context";
 import { invoiceToRequest } from "@/lib/invoice-api";
 import {
   canShareInvoicePdf,

@@ -64,11 +64,10 @@ function validationError(response: Response, error: unknown) {
 
 invoiceRouter.get("/invoices", requireAuth, async (request, response) => {
   try {
-    const userId = getAuthenticatedUserId(request);
     const query = ListInvoicesQueryParams.parse(request.query);
     const dateFrom = parseDate(query.dateFrom, "dateFrom");
     const dateTo = parseDate(query.dateTo, "dateTo");
-    const filters = [eq(invoicesTable.ownerId, userId)];
+    const filters = [];
 
     if (query.status) {
       filters.push(eq(invoicesTable.paymentStatus, query.status));
@@ -100,15 +99,17 @@ invoiceRouter.get("/invoices", requireAuth, async (request, response) => {
     }
 
     const [records, allOwnerRecords] = await Promise.all([
-      db
-        .select()
-        .from(invoicesTable)
-        .where(and(...filters))
-        .orderBy(desc(invoicesTable.invoiceDate), desc(invoicesTable.createdAt)),
-      db
-        .select()
-        .from(invoicesTable)
-        .where(eq(invoicesTable.ownerId, userId)),
+      filters.length > 0
+        ? db
+            .select()
+            .from(invoicesTable)
+            .where(and(...filters))
+            .orderBy(desc(invoicesTable.invoiceDate), desc(invoicesTable.createdAt))
+        : db
+            .select()
+            .from(invoicesTable)
+            .orderBy(desc(invoicesTable.invoiceDate), desc(invoicesTable.createdAt)),
+      db.select().from(invoicesTable),
     ]);
     const invoices = records.map(toResponse);
     const allInvoices = allOwnerRecords.map(toResponse);
@@ -148,12 +149,7 @@ invoiceRouter.post("/invoices", requireAuth, async (request, response) => {
     const existing = await db
       .select()
       .from(invoicesTable)
-      .where(
-        and(
-          eq(invoicesTable.ownerId, userId),
-          eq(invoicesTable.invoiceNumber, body.invoiceNumber),
-        ),
-      )
+      .where(eq(invoicesTable.invoiceNumber, body.invoiceNumber))
       .limit(1);
     if (existing[0]) {
       response.status(200).json(CreateInvoiceResponse.parse(toResponse(existing[0])));
@@ -214,12 +210,11 @@ invoiceRouter.post("/invoices", requireAuth, async (request, response) => {
 
 invoiceRouter.get("/invoices/:id", requireAuth, async (request, response) => {
   try {
-    const userId = getAuthenticatedUserId(request);
     const { id } = GetInvoiceParams.parse(request.params);
     const records = await db
       .select()
       .from(invoicesTable)
-      .where(and(eq(invoicesTable.id, id), eq(invoicesTable.ownerId, userId)))
+      .where(eq(invoicesTable.id, id))
       .limit(1);
     if (!records[0]) {
       response.status(404).json({ code: "NOT_FOUND", message: "Invoice not found." });
@@ -233,7 +228,6 @@ invoiceRouter.get("/invoices/:id", requireAuth, async (request, response) => {
 
 invoiceRouter.put("/invoices/:id", requireAuth, async (request, response) => {
   try {
-    const userId = getAuthenticatedUserId(request);
     const { id } = ReplaceInvoiceParams.parse(request.params);
     const body = ReplaceInvoiceBody.parse(request.body);
     const updated = await db
@@ -251,7 +245,7 @@ invoiceRouter.put("/invoices/:id", requireAuth, async (request, response) => {
         invoiceJson: body.invoiceJson,
         updatedAt: new Date(),
       })
-      .where(and(eq(invoicesTable.id, id), eq(invoicesTable.ownerId, userId)))
+      .where(eq(invoicesTable.id, id))
       .returning();
     if (!updated[0]) {
       response.status(404).json({ code: "NOT_FOUND", message: "Invoice not found." });
@@ -280,7 +274,6 @@ invoiceRouter.patch(
   requireAuth,
   async (request, response) => {
     try {
-      const userId = getAuthenticatedUserId(request);
       const { id } = UpdateInvoicePaymentStatusParams.parse(request.params);
       const body = UpdateInvoicePaymentStatusBody.parse(request.body);
       if (!paymentStatuses.has(body.paymentStatus)) {
@@ -290,7 +283,7 @@ invoiceRouter.patch(
       const updated = await db
         .update(invoicesTable)
         .set({ paymentStatus: body.paymentStatus, updatedAt: new Date() })
-        .where(and(eq(invoicesTable.id, id), eq(invoicesTable.ownerId, userId)))
+        .where(eq(invoicesTable.id, id))
         .returning();
       if (!updated[0]) {
         response.status(404).json({ code: "NOT_FOUND", message: "Invoice not found." });
@@ -307,11 +300,10 @@ invoiceRouter.patch(
 
 invoiceRouter.delete("/invoices/:id", requireAuth, async (request, response) => {
   try {
-    const userId = getAuthenticatedUserId(request);
     const { id } = DeleteInvoiceParams.parse(request.params);
     const deleted = await db
       .delete(invoicesTable)
-      .where(and(eq(invoicesTable.id, id), eq(invoicesTable.ownerId, userId)))
+      .where(eq(invoicesTable.id, id))
       .returning({ id: invoicesTable.id });
     if (!deleted[0]) {
       response.status(404).json({ code: "NOT_FOUND", message: "Invoice not found." });

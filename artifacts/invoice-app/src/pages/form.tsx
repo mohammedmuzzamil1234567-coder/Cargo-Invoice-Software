@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuth, UserButton } from "@clerk/react";
+import { useAuth } from "@/lib/auth-context";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateInvoice,
@@ -48,6 +48,7 @@ import {
   CheckCircle2,
   AlertCircle,
   LogIn,
+  LogOut,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -69,7 +70,7 @@ export default function FormPage() {
     startNextInvoice,
   } = useInvoice();
   const [, setLocation] = useLocation();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, username, logout } = useAuth();
   const createMutation = useCreateInvoice();
   const replaceMutation = useReplaceInvoice();
   const queryClient = useQueryClient();
@@ -454,10 +455,23 @@ export default function FormPage() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto bg-background">
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-2 backdrop-blur md:px-8">
-          <span className="text-xs font-semibold text-muted-foreground">Invoice workspace</span>
+          <span className="text-xs font-semibold text-muted-foreground">
+            {username ? `Signed in as ${username}` : "Invoice workspace"}
+          </span>
           <div className="flex items-center gap-3">
             <Link href="/invoices" className="text-xs font-bold text-primary hover:underline">View invoice history</Link>
-            <UserButton />
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                setLocation("/sign-in", { replace: true });
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+              title="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign out</span>
+            </button>
           </div>
         </div>
         <Form {...form}>
