@@ -1,8 +1,21 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useInvoice } from "@/lib/invoice-context";
+import { useAuth } from "@clerk/react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useCreateInvoice,
+  useReplaceInvoice,
+  getListInvoicesQueryKey,
+} from "@workspace/api-client-react";
+import {
+  INVOICE_PENDING_SAVE_KEY,
+  saveInvoiceDraftNow,
+  useInvoice,
+} from "@/lib/invoice-context";
+import { invoiceToRequest } from "@/lib/invoice-api";
 import { invoiceSchema, Invoice } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
 import { format } from "date-fns";
 
@@ -21,18 +34,50 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trash2, FileText, Building2, Upload, X, ImageIcon, MessageCircle } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  FileText,
+  Building2,
+  Upload,
+  X,
+  ImageIcon,
+  MessageCircle,
+  Save,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  LogIn,
+} from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+
+type SaveFeedback =
+  | { kind: "success"; message: string }
+  | { kind: "error"; message: string }
+  | { kind: "auth"; message: string };
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function FormPage() {
   const {
     invoice,
     setInvoice,
     selectedInvoiceId,
+    savedDraftId,
+    setSavedDraftId,
     invoiceCompleted,
     startNextInvoice,
   } = useInvoice();
   const [, setLocation] = useLocation();
+  const { isLoaded, isSignedIn } = useAuth();
+  const createMutation = useCreateInvoice();
+  const replaceMutation = useReplaceInvoice();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const autoSaveTriggeredRef = useRef(false);
 
   const form = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
@@ -109,6 +154,174 @@ export default function FormPage() {
     setInvoice(data);
     setLocation("/preview");
   };
+
+  const scrollToFeedback = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      feedbackRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }, []);
+
+  const persistInvoiceToServer = useCallback(
+    async (data: Invoice) => {
+      setIsSaving(true);
+      setSaveFeedback(null);
+      saveInvoiceDraftNow(data);
+      setInvoice(data);
+
+      try {
+        const request = invoiceToRequest(data, "UNPAID");
+        if (selectedInvoiceId) {
+          await replaceMutation.mutateAsync({
+            id: selectedInvoiceId,
+            data: request,
+          });
+        } else if (savedDraftId) {
+          try {
+            await replaceMutation.mutateAsync({
+              id: savedDraftId,
+              data: request,
+            });
+          } catch (replaceError) {
+            const msg =
+              replaceError instanceof Error ? replaceError.message : "";
+            if (/not found|404/i.test(msg)) {
+              setSavedDraftId(null);
+              const created = await createMutation.mutateAsync({
+                data: request,
+              });
+              setSavedDraftId(created.id);
+            } else {
+              throw replaceError;
+            }
+          }
+        } else {
+          const created = await createMutation.mutateAsync({ data: request });
+          setSavedDraftId(created.id);
+        }
+
+        await queryClient.invalidateQueries({
+          queryKey: getListInvoicesQueryKey(),
+        });
+
+        const message = `Invoice #${data.invoiceNumber} saved to Invoice History. You can open it anytime from any device.`;
+        setSaveFeedback({ kind: "success", message });
+        toast({
+          title: "Invoice saved",
+          description: message,
+        });
+      } catch (error) {
+        const reason =
+          error instanceof Error && error.message
+            ? error.message
+            : "Could not save the invoice right now. Please try again.";
+        setSaveFeedback({
+          kind: "error",
+          message: `Could not save invoice: ${reason}`,
+        });
+        toast({
+          title: "Save failed",
+          description: reason,
+          variant: "destructive",
+        });
+        scrollToFeedback();
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [
+      createMutation,
+      queryClient,
+      replaceMutation,
+      savedDraftId,
+      scrollToFeedback,
+      selectedInvoiceId,
+      setInvoice,
+      setSavedDraftId,
+      toast,
+    ],
+  );
+
+  const onInvalidSave = useCallback(() => {
+    setSaveFeedback({
+      kind: "error",
+      message:
+        "Please complete the required fields highlighted below before saving.",
+    });
+    toast({
+      title: "Missing required details",
+      description:
+        "Complete the highlighted fields (such as sender, receiver, and item descriptions) to save this invoice.",
+      variant: "destructive",
+    });
+    window.requestAnimationFrame(() => {
+      const firstInvalid = document.querySelector<HTMLElement>(
+        '[aria-invalid="true"], .text-destructive',
+      );
+      if (firstInvalid) {
+        firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        feedbackRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }
+    });
+  }, [toast]);
+
+  const handleSaveClick = () => {
+    const currentValues = form.getValues();
+    saveInvoiceDraftNow(currentValues);
+
+    if (!isLoaded) return;
+
+    if (!isSignedIn) {
+      setInvoice(currentValues);
+      setSaveFeedback({
+        kind: "auth",
+        message:
+          "Sign in to save this invoice to Invoice History so you can access it from any phone, tablet, or computer. Your current invoice details are safely kept on this device and you will return right back here after signing in.",
+      });
+      scrollToFeedback();
+      return;
+    }
+
+    void handleSubmit(persistInvoiceToServer, onInvalidSave)();
+  };
+
+  const handleSignInToSave = () => {
+    const currentValues = form.getValues();
+    saveInvoiceDraftNow(currentValues);
+    setInvoice(currentValues);
+    try {
+      window.localStorage.setItem(INVOICE_PENDING_SAVE_KEY, "true");
+    } catch {
+      // Proceed even if storage is restricted
+    }
+    const returnUrl = `${window.location.origin}${basePath}/create`;
+    setLocation(`/sign-in?redirect_url=${encodeURIComponent(returnUrl)}`);
+  };
+
+  // Automatically complete a pending save when returning from sign-in
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || autoSaveTriggeredRef.current) return;
+    let hasPendingSave = false;
+    try {
+      hasPendingSave =
+        window.localStorage.getItem(INVOICE_PENDING_SAVE_KEY) === "true";
+      if (hasPendingSave) {
+        window.localStorage.removeItem(INVOICE_PENDING_SAVE_KEY);
+      }
+    } catch {
+      hasPendingSave = false;
+    }
+    if (!hasPendingSave) return;
+
+    autoSaveTriggeredRef.current = true;
+    const timer = window.setTimeout(() => {
+      void handleSubmit(persistInvoiceToServer, onInvalidSave)();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [handleSubmit, isLoaded, isSignedIn, onInvalidSave, persistInvoiceToServer]);
 
   const formSubtotal = useWatch({ control, name: "subtotal" }) || 0;
   const formTotalVat = useWatch({ control, name: "totalVat" }) || 0;
@@ -247,18 +460,102 @@ export default function FormPage() {
         <Form {...form}>
           <form onSubmit={handleSubmit(onSubmit)} className="max-w-5xl mx-auto p-4 md:p-8 space-y-8">
             
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
               <div>
                 <h2 className="text-2xl font-bold tracking-tight">Invoice Details</h2>
                 <p className="text-muted-foreground">Fill in the shipment details to generate the invoice.</p>
               </div>
-              <div className="flex gap-3">
-                <Button type="submit" size="lg" className="bg-primary hover:bg-primary/90 text-white shadow-md transition-all">
+              <div className="flex flex-wrap gap-3 w-full md:w-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={isSaving}
+                  onClick={handleSaveClick}
+                  className="flex-1 md:flex-none border-primary text-primary hover:bg-primary/10 shadow-sm transition-all"
+                >
+                  {isSaving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  {isSaving ? "Saving..." : "Save Invoice"}
+                </Button>
+                <Button type="submit" size="lg" className="flex-1 md:flex-none bg-primary hover:bg-primary/90 text-white shadow-md transition-all">
                   <FileText className="mr-2 h-4 w-4" />
                   Preview & Print
                 </Button>
               </div>
             </div>
+
+            {saveFeedback && (
+              <div
+                ref={feedbackRef}
+                role="status"
+                aria-live="polite"
+                className={`rounded-xl border p-4 text-sm shadow-sm ${
+                  saveFeedback.kind === "success"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                    : saveFeedback.kind === "auth"
+                      ? "border-amber-200 bg-amber-50 text-amber-950"
+                      : "border-destructive/30 bg-destructive/5 text-destructive"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {saveFeedback.kind === "success" ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                  ) : saveFeedback.kind === "auth" ? (
+                    <LogIn className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                  ) : (
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+                  )}
+                  <div className="flex-1 space-y-2">
+                    <p className="font-medium leading-relaxed">
+                      {saveFeedback.message}
+                    </p>
+                    {saveFeedback.kind === "success" && (
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <Link
+                          href="/invoices"
+                          className="text-xs font-bold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+                        >
+                          Open Invoice History
+                        </Link>
+                      </div>
+                    )}
+                    {saveFeedback.kind === "auth" && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleSignInToSave}
+                          className="bg-primary hover:bg-primary/90 text-white"
+                        >
+                          <LogIn className="mr-2 h-4 w-4" />
+                          Sign in to Save
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setSaveFeedback(null)}
+                        >
+                          Not now
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Dismiss message"
+                    onClick={() => setSaveFeedback(null)}
+                    className="rounded-md p-1 opacity-60 hover:opacity-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* General Settings Card */}
             <Card className="border-border shadow-sm border-t-4 border-t-primary">
@@ -299,7 +596,7 @@ export default function FormPage() {
                 <FormField control={control} name="paymentMethod" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Payment Method</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
                       </FormControl>
@@ -639,8 +936,26 @@ export default function FormPage() {
             </Card>
 
             {/* Mobile Actions */}
-            <div className="md:hidden pb-12 pt-4 flex gap-4">
-              <Button type="submit" className="w-full bg-primary" size="lg">Preview Invoice</Button>
+            <div className="md:hidden pb-12 pt-4 flex flex-col gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={isSaving}
+                onClick={handleSaveClick}
+                className="w-full border-primary text-primary hover:bg-primary/10"
+              >
+                {isSaving ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="mr-2 h-4 w-4" />
+                )}
+                {isSaving ? "Saving..." : "Save Invoice"}
+              </Button>
+              <Button type="submit" className="w-full bg-primary" size="lg">
+                <FileText className="mr-2 h-4 w-4" />
+                Preview Invoice
+              </Button>
             </div>
 
           </form>

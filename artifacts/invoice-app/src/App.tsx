@@ -23,8 +23,8 @@ function CacheInvalidator() {
   useEffect(() => addListener(({ user }) => { const id = user?.id ?? null; if (prev.current !== undefined && prev.current !== id) client.clear(); prev.current = id; }), [addListener, client]);
   return null;
 }
-function SignInPage() { return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f3f7f3] px-4"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></div>; }
-function SignUpPage() { return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f3f7f3] px-4"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></div>; }
+function SignInPage() { return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f3f7f3] px-4"><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} fallbackRedirectUrl={`${basePath}/create`} /></div>; }
+function SignUpPage() { return <div className="flex min-h-[100dvh] items-center justify-center bg-[#f3f7f3] px-4"><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} fallbackRedirectUrl={`${basePath}/create`} /></div>; }
 function Protected({ children }: { children: ReactNode }) { return <Show when="signed-in" fallback={<RedirectToSignIn />}><>{children}</></Show>; }
 const appearance = {
   theme: shadcn, cssLayerName: "clerk",
