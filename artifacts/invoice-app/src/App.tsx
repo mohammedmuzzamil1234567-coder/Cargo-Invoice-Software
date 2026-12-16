@@ -28,18 +28,18 @@ function SignUpPage() { return <div className="flex min-h-[100dvh] items-center 
 function Protected({ children }: { children: ReactNode }) { return <Show when="signed-in" fallback={<RedirectToSignIn />}><>{children}</></Show>; }
 const appearance = {
   theme: shadcn, cssLayerName: "clerk",
-  options: { logoPlacement: "inside" as const, logoLinkUrl: basePath || "/", logoImageUrl: `${window.location.origin}${basePath}/logo.svg` },
-  variables: { colorPrimary: "#165c43", colorForeground: "#173b2d", colorMutedForeground: "#728278", colorDanger: "#a34a3b", colorBackground: "#fbfdfb", colorInput: "#f5faf5", colorInputForeground: "#173b2d", colorNeutral: "#cfddd1", fontFamily: "Nunito Sans, sans-serif", borderRadius: "0.7rem" },
-  elements: { rootBox: "w-full flex justify-center", cardBox: "bg-[#fbfdfb] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl", card: "!shadow-none !border-0 !bg-transparent", footer: "!shadow-none !border-0 !bg-transparent", headerTitle: "text-[#173b2d]", headerSubtitle: "text-[#728278]", formFieldLabel: "text-[#496255]", footerActionLink: "text-[#165c43] font-bold", footerActionText: "text-[#728278]", dividerText: "text-[#728278]", logoBox: "h-12", formButtonPrimary: "bg-[#165c43] hover:bg-[#0f4c37]", formFieldInput: "bg-[#f5faf5] border-[#cfddd1]", socialButtonsBlockButton: "border-[#cfddd1] bg-[#fbfdfb]", main: "bg-transparent" },
+  options: { logoPlacement: "inside" as const, logoLinkUrl: basePath || "/", logoImageUrl: `${window.location.origin}${basePath}/qaswa-logo.png` },
+  variables: { colorPrimary: "#165c43", colorPrimaryForeground: "#ffffff", colorForeground: "#173b2d", colorMutedForeground: "#5e7065", colorDanger: "#a34a3b", colorBackground: "#fbfdfb", colorInput: "#f5faf5", colorInputForeground: "#173b2d", colorNeutral: "#cfddd1", fontFamily: "Nunito Sans, sans-serif", borderRadius: "0.7rem" },
+  elements: { rootBox: "w-full flex justify-center", cardBox: "bg-[#fbfdfb] rounded-2xl w-[440px] max-w-full overflow-hidden shadow-xl", card: "!shadow-none !border-0 !bg-transparent", footer: "!shadow-none !border-0 !bg-transparent", headerTitle: "text-[#173b2d]", headerSubtitle: "text-[#5e7065]", formFieldLabel: "text-[#173b2d] font-semibold", footerActionLink: "text-[#165c43] font-bold", footerActionText: "text-[#5e7065]", dividerText: "text-[#5e7065]", logoBox: "h-14", formButtonPrimary: "bg-[#165c43] hover:bg-[#0f4c37] !text-white font-semibold", formFieldInput: "bg-[#f5faf5] border-[#cfddd1] text-[#173b2d]", socialButtonsBlockButton: "border-[#cfddd1] bg-white hover:bg-[#f2f7f2] !text-[#173b2d]", socialButtonsBlockButtonText: "!text-[#173b2d] font-semibold", main: "bg-transparent" },
 };
 
 function Router() {
   return <Switch>
-    <Route path="/" component={FormPage} />
+    <Route path="/">{() => <Protected><FormPage /></Protected>}</Route>
     <Route path="/sign-in/*?" component={SignInPage} />
     <Route path="/sign-up/*?" component={SignUpPage} />
-    <Route path="/create" component={FormPage} />
-    <Route path="/preview" component={PreviewPage} />
+    <Route path="/create">{() => <Protected><FormPage /></Protected>}</Route>
+    <Route path="/preview">{() => <Protected><PreviewPage /></Protected>}</Route>
     <Route path="/invoices">{() => <Protected><InvoicesPage /></Protected>}</Route>
     <Route component={NotFound} />
   </Switch>;

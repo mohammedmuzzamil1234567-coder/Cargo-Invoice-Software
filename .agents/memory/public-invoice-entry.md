@@ -1,10 +1,10 @@
 ---
-name: Public invoice entry
-description: Authentication boundary for invoice creation versus stored invoice management.
+name: Sign-in first entry
+description: Authentication boundary requiring sign-in before accessing the invoice app.
 ---
 
-Opening the shared app link must take users directly to invoice creation without showing sign-in or sign-up. Creating, refreshing, previewing, downloading, and sharing an invoice must work while signed out. Authentication is required only when opening database-backed invoice history.
+Opening the website link must show the sign-in screen first. Creating, previewing, saving, downloading, and viewing invoice history all sit behind Clerk authentication.
 
-**Why:** Invoice creation is the primary operational workflow and must not be blocked by account onboarding.
+**Why:** On December 16, 2026, the user explicitly requested that opening the website link start at the sign-in screen first (superseding the earlier public-entry preference).
 
-**How to apply:** Keep the root, creation, and preview routes public. Gate only stored invoice-management routes and skip database persistence gracefully for signed-out PDF workflows.
+**How to apply:** Protect the root, creation, preview, and invoice history routes so unauthenticated visitors are redirected to the sign-in screen first, and keep only the sign-in and sign-up routes public.

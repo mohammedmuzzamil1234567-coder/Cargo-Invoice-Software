@@ -1,3 +1,3 @@
 - [Mobile PDF delivery](mobile-pdf-delivery.md) — use native file sharing on phones; only the Business API can attach and send PDFs fully automatically.
 - [Invoice refresh lifecycle](invoice-refresh-lifecycle.md) — refresh and app switching must preserve the active invoice on desktop and mobile; advance only after completion.
-- [Public invoice entry](public-invoice-entry.md) — opening the shared app link must go directly to invoice creation; authentication is only for invoice history.
+- [Sign-in first entry](public-invoice-entry.md) — opening the app link must show the sign-in screen first before accessing invoice creation, preview, or history.

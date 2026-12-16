@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuth } from "@clerk/react";
+import { useAuth, UserButton } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateInvoice,
@@ -455,7 +455,10 @@ export default function FormPage() {
       <main className="flex-1 overflow-y-auto bg-background">
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/70 bg-background/95 px-4 py-2 backdrop-blur md:px-8">
           <span className="text-xs font-semibold text-muted-foreground">Invoice workspace</span>
-          <Link href="/invoices" className="text-xs font-bold text-primary hover:underline">View invoice history</Link>
+          <div className="flex items-center gap-3">
+            <Link href="/invoices" className="text-xs font-bold text-primary hover:underline">View invoice history</Link>
+            <UserButton />
+          </div>
         </div>
         <Form {...form}>
           <form onSubmit={handleSubmit(onSubmit)} className="max-w-5xl mx-auto p-4 md:p-8 space-y-8">
